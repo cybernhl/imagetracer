@@ -1,0 +1,9 @@
+[submodule "imagetracerjava"]
+	path = imagetracerjava
+	url = git@github.com:cybernhl/imagetracerjava.git
+[submodule "imagetracerjava_miguelemosreverte"]
+	path = imagetracerjava_miguelemosreverte
+	url = git@github.com:cybernhl/imagetracerjava_miguelemosreverte.git
+[submodule "imagetracerandroid"]
+	path = imagetracerandroid
+	url = git@github.com:cybernhl/imagetracerandroid.git

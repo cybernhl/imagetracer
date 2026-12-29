@@ -30,6 +30,7 @@ jobs:
           ./gradlew :shared:jvmTest :jvmcli:test --stacktrace 2>&1 | tee gradle.log || { grep -E "^e:|error:|FAILED|What went wrong|Exception|Caused by|FAILURE" -A4 gradle.log | head -60 | while IFS= read -r l; do echo "::error::$l"; done; exit 1; }
       - name: Core JS tests
         run: |
+          ./gradlew kotlinUpgradeYarnLock --stacktrace
           set -o pipefail
           ./gradlew :shared:jsNodeTest --stacktrace 2>&1 | tee gradle.log || { grep -E "^e:|error:|FAILED|What went wrong|Exception|Caused by|FAILURE" -A4 gradle.log | head -60 | while IFS= read -r l; do echo "::error::$l"; done; exit 1; }
       - name: Build CLI fat jar
@@ -97,7 +98,8 @@ jobs:
       - uses: actions/setup-java@v5
         with: { distribution: temurin, java-version: "21" }
       - uses: gradle/actions/setup-gradle@v4
-      - run: |
+      - shell: bash
+        run: |
           set -o pipefail
           ./gradlew :desktopApp:createDistributable --stacktrace 2>&1 | tee gradle.log || { grep -E "^e:|error:|FAILED|What went wrong|Exception|Caused by|FAILURE" -A4 gradle.log | head -60 | while IFS= read -r l; do echo "::error::$l"; done; exit 1; }
       - name: Ad-hoc sign macOS .app and verify
@@ -136,6 +138,7 @@ jobs:
       - uses: actions/setup-java@v5
         with: { distribution: temurin, java-version: "21" }
       - uses: gradle/actions/setup-gradle@v4
+      - run: ./gradlew kotlinUpgradeYarnLock --stacktrace
       - run: |
           set -o pipefail
           ./gradlew :webApp:jsBrowserDistribution :webApp:wasmJsBrowserDistribution :shared:jsNodeProductionLibraryDistribution --stacktrace 2>&1 | tee gradle.log || { grep -E "^e:|error:|FAILED|What went wrong|Exception|Caused by|FAILURE" -A4 gradle.log | head -60 | while IFS= read -r l; do echo "::error::$l"; done; exit 1; }

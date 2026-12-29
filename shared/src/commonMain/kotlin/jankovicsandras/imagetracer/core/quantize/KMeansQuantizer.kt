@@ -130,20 +130,31 @@ object KMeansQuantizer : ColorQuantizer {
         return palette
     }
 
+    /**
+     * 決定性種子：以實際出現顏色中像素數最多的前 N 色為初始 palette
+     * （相當於 imagetracerjs 1.2 的 colorsampling=2 deterministic）。
+     * 舊版隨機抽像素在少色圖上常抽到同色，palette 收斂不到原色。
+     */
     private fun samplePalette(
         numberOfColors: Int,
         imgd: ImageData,
         random: Random
     ): Array<ByteArray> {
+        val distinct = PaletteAssigner.distinctColors(imgd)
+            .sortedByDescending { it.count }
         val palette = Array(numberOfColors) { ByteArray(4) }
-        val pixelCount = (imgd.width * imgd.height).coerceAtLeast(1)
         for (i in 0 until numberOfColors) {
-            val idx = floor(random.nextDouble() * pixelCount).toInt()
-                .coerceIn(0, pixelCount - 1) * 4
-            palette[i][0] = imgd.data[idx]
-            palette[i][1] = imgd.data[idx + 1]
-            palette[i][2] = imgd.data[idx + 2]
-            palette[i][3] = imgd.data[idx + 3]
+            if (i < distinct.size) {
+                val c = distinct[i]
+                palette[i] = PaletteAssigner.encode(c.r, c.g, c.b, c.a)
+            } else {
+                palette[i] = PaletteAssigner.encode(
+                    floor(random.nextDouble() * 255).toInt(),
+                    floor(random.nextDouble() * 255).toInt(),
+                    floor(random.nextDouble() * 255).toInt(),
+                    255
+                )
+            }
         }
         return palette
     }

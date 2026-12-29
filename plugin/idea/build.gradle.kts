@@ -25,6 +25,7 @@ dependencies {
         exclude(group = "org.jetbrains.kotlin", module = "kotlin-stdlib")
     }
     testImplementation(libs.junit)
+    testImplementation(libs.kotlin.test)
 }
 
 kotlin {

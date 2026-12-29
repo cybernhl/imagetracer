@@ -5,6 +5,7 @@ import jankovicsandras.imagetracer.core.quantize.QuantizationEngine
 import jankovicsandras.imagetracer.core.SelectiveBlur
 import jankovicsandras.imagetracer.core.VectorizingEngine
 import jankovicsandras.imagetracer.models.*
+import jankovicsandras.imagetracer.output.ImageVectorGenerator
 import jankovicsandras.imagetracer.output.SVGGenerator
 import jankovicsandras.imagetracer.output.VectorDrawableGenerator
 
@@ -29,6 +30,21 @@ object ImageTracer {
     ): String {
         val ii = imageToTracedata(imgd, options)
         return VectorDrawableGenerator.getVectorDrawableString(ii, options)
+    }
+
+    /**
+     * 直接輸出 Compose ImageVector Kotlin 原始碼（不經 SVG 解析）。
+     * [name] 會正規化為 PascalCase 屬性名；[packageName] 為空則不寫 package。
+     * 見 docs/OUTPUT-FORMATS.md。
+     */
+    fun processImageVector(
+        imgd: ImageData,
+        options: TracingOptions = TracingOptions(),
+        name: String = "Icon",
+        packageName: String = ""
+    ): String {
+        val ii = imageToTracedata(imgd, options)
+        return ImageVectorGenerator.getImageVectorString(ii, options, name, packageName)
     }
 
     /**

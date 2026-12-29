@@ -43,9 +43,12 @@ class ConvertToSvgAction : AnAction(), DumbAware {
         )
         if (!dialog.showAndGet()) return
         val options = dialog.tracingOptions()
-        val vectorDrawable = dialog.vectorDrawable()
+        val formats = dialog.formats()
+        val keepSvg = dialog.keepSvg()
+        val outDir = dialog.outDir().takeIf { it.isNotEmpty() }?.let { File(it) }
+        val packageName = dialog.packageName()
 
-        object : Task.Backgroundable(project, "ImageTracer: converting to SVG", false) {
+        object : Task.Backgroundable(project, "ImageTracer: converting images", false) {
             override fun run(indicator: ProgressIndicator) {
                 val done = mutableListOf<String>()
                 val failed = mutableListOf<String>()
@@ -53,12 +56,15 @@ class ConvertToSvgAction : AnAction(), DumbAware {
                     indicator.fraction = index.toDouble() / files.size
                     indicator.text = virtualFile.name
                     try {
-                        val output = ImageFileConverter.convertFile(
-                            File(virtualFile.path), options, vectorDrawable
+                        val outputs = ImageFileConverter.convertFile(
+                            File(virtualFile.path), options, formats,
+                            outDir, keepSvg, packageName
                         )
-                        LocalFileSystem.getInstance()
-                            .refreshAndFindFileByIoFile(output)
-                        done.add(output.name)
+                        for (output in outputs) {
+                            LocalFileSystem.getInstance()
+                                .refreshAndFindFileByIoFile(output)
+                            done.add(output.name)
+                        }
                     } catch (ex: Exception) {
                         failed.add("${virtualFile.name}: ${ex.message}")
                     }

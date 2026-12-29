@@ -2,12 +2,15 @@ package com.cybernhl.imagetracer.idea
 
 import com.intellij.openapi.project.Project
 import com.intellij.openapi.ui.DialogWrapper
+import com.intellij.openapi.ui.ValidationInfo
 import com.intellij.ui.components.JBCheckBox
 import com.intellij.ui.components.JBLabel
+import com.intellij.ui.components.JBTextField
 import com.intellij.util.ui.FormBuilder
 import jankovicsandras.imagetracer.models.QuantizationAlgorithm
 import jankovicsandras.imagetracer.models.TracingOptions
 import jankovicsandras.imagetracer.models.TracingPresets
+import jankovicsandras.imagetracer.output.OutputFormat
 import javax.swing.JComboBox
 import javax.swing.JComponent
 import javax.swing.JSpinner
@@ -33,8 +36,18 @@ class ConvertOptionsDialog(
     private val gapCheck = JBCheckBox("Gap filling")
     private val smallIconCheck =
         JBCheckBox("Small icon preset (<=64px, smooth curves, no fat stroke)")
+    private val svgCheck = JBCheckBox("SVG (.svg, intermediate/reference)", true)
     private val vectorDrawableCheck =
-        JBCheckBox("Android VectorDrawable (.xml, aapt2-safe) instead of SVG")
+        JBCheckBox("Android VectorDrawable (.xml, aapt2-safe)")
+    private val imageVectorCheck =
+        JBCheckBox("Compose ImageVector (.kt)")
+    private val keepSvgCheck =
+        JBCheckBox("Keep intermediate SVG", true)
+    private val outDirField = JBTextField().apply {
+        emptyText.text = "Output directory (empty = same as image)"
+    }
+    private val packageField =
+        JBTextField("jankovicsandras.imagetracer.generated")
 
     init {
         title = "Convert Image: $fileName"
@@ -50,10 +63,33 @@ class ConvertOptionsDialog(
             .addComponent(cubicCheck)
             .addComponent(gapCheck)
             .addComponent(smallIconCheck)
+            .addComponent(JBLabel("Output formats:"))
+            .addComponent(svgCheck)
             .addComponent(vectorDrawableCheck)
+            .addComponent(imageVectorCheck)
+            .addComponent(keepSvgCheck)
+            .addLabeledComponent(JBLabel("Output directory:"), outDirField)
+            .addLabeledComponent(JBLabel("Kotlin package:"), packageField)
             .panel
 
-    fun vectorDrawable(): Boolean = vectorDrawableCheck.isSelected
+    fun formats(): Set<OutputFormat> = buildSet {
+        if (svgCheck.isSelected) add(OutputFormat.SVG)
+        if (vectorDrawableCheck.isSelected) add(OutputFormat.VECTOR_DRAWABLE)
+        if (imageVectorCheck.isSelected) add(OutputFormat.IMAGE_VECTOR)
+    }
+
+    fun keepSvg(): Boolean = keepSvgCheck.isSelected
+
+    fun outDir(): String = outDirField.text.trim()
+
+    fun packageName(): String = packageField.text.trim()
+
+    override fun doValidate(): ValidationInfo? =
+        if (formats().isEmpty() && !keepSvg()) {
+            ValidationInfo("Select at least one output format", svgCheck)
+        } else {
+            null
+        }
 
     fun tracingOptions(): TracingOptions {
         if (smallIconCheck.isSelected) {

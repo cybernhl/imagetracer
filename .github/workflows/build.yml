@@ -63,6 +63,22 @@ jobs:
           grep -q "<svg" smoke.svg
           grep -q "<path" smoke.svg
           echo "CLI smoke OK: $(wc -c < smoke.svg) bytes"
+          # 多選來源 + 多格式 + 輸出目錄 + 命名規則
+          cp smoke.png my-icon.png
+          cp smoke.png "123 abc.jpg"
+          java -jar app/jvmcli/build/libs/ImageTracer.jar my-icon.png "123 abc.jpg" --format=svg,vd,kt --out-dir=out --package=com.example.icons --preset=small-icon
+          ls -l out
+          test -f out/my_icon.svg && test -f out/my_icon.xml && test -f out/MyIcon.kt
+          test -f out/ic_123_abc.svg && test -f out/ic_123_abc.xml && test -f out/Icon123Abc.kt
+          grep -q 'android:fillType="evenOdd"' out/my_icon.xml
+          grep -q "public val MyIcon: ImageVector" out/MyIcon.kt
+          grep -q "package com.example.icons" out/MyIcon.kt
+          # 保留中繼 SVG：只選 vd/kt 也應產 .svg；--no-keep-svg 則不產
+          java -jar app/jvmcli/build/libs/ImageTracer.jar my-icon.png --format=vd --out-dir=out2
+          test -f out2/my_icon.xml && test -f out2/my_icon.svg
+          java -jar app/jvmcli/build/libs/ImageTracer.jar my-icon.png --format=vd --out-dir=out3 --no-keep-svg
+          test -f out3/my_icon.xml && test ! -f out3/my_icon.svg
+          echo "CLI multi-format smoke OK"
       - uses: actions/upload-artifact@v4
         with:
           name: imagetracer-cli-jar
@@ -77,7 +93,7 @@ jobs:
       - uses: actions/setup-java@v5
         with: { distribution: temurin, java-version: "21" }
       - uses: gradle/actions/setup-gradle@v4
-      - name: Generate VectorDrawable smoke resource via CLI (aapt2 proof)
+      - name: Generate VectorDrawable + ImageVector via CLI (aapt2 + Kotlin compile proof)
         run: |
           set -o pipefail
           ./gradlew :jvmcli:shadowJar --stacktrace 2>&1 | tee gradle.log || { grep -E "^e:|error:|FAILED|What went wrong|Exception|Caused by|FAILURE" -A4 gradle.log | head -60 | while IFS= read -r l; do echo "::error::$l"; done; exit 1; }
@@ -99,9 +115,15 @@ jobs:
           png += chunk(b"IEND", b"")
           open("smoke.png","wb").write(png)
           PY
-          java -jar app/jvmcli/build/libs/ImageTracer.jar smoke.png app/androidApp/src/main/res/drawable/ic_imagetracer_smoke.xml --format=vd --preset=small-icon
+          cp smoke.png ic-imagetracer-smoke.png
+          java -jar app/jvmcli/build/libs/ImageTracer.jar ic-imagetracer-smoke.png --format=vd --no-keep-svg --out-dir=app/androidApp/src/main/res/drawable --preset=small-icon
           grep -q 'android:fillType="evenOdd"' app/androidApp/src/main/res/drawable/ic_imagetracer_smoke.xml
           head -20 app/androidApp/src/main/res/drawable/ic_imagetracer_smoke.xml
+          # ImageVector .kt 產進 androidApp source，assembleDebug 真編譯
+          cp smoke.png imagetracer-smoke.png
+          java -jar app/jvmcli/build/libs/ImageTracer.jar imagetracer-smoke.png --format=kt --no-keep-svg --out-dir=app/androidApp/src/main/kotlin/jankovicsandras/imagetracer/generated --package=jankovicsandras.imagetracer.generated --preset=small-icon
+          grep -q "public val ImagetracerSmoke: ImageVector" app/androidApp/src/main/kotlin/jankovicsandras/imagetracer/generated/ImagetracerSmoke.kt
+          head -30 app/androidApp/src/main/kotlin/jankovicsandras/imagetracer/generated/ImagetracerSmoke.kt
       - name: Assemble debug APK (aapt2 compiles the VectorDrawable)
         run: |
           set -o pipefail

@@ -2,8 +2,10 @@
 
 在 IDE 內把點陣圖轉成 SVG：Project view 右鍵圖片（PNG/JPG/GIF/BMP）
 → **Convert Image to SVG (ImageTracer)**，或 Tools 選單。輸出 `.svg`
-寫在圖片同目錄。對話框可選量化演算法、色數、CIELAB 精修、
-dithering、Cubic Bezier 與 gap filling。
+寫在圖片同目錄。對話框可選量化演算法、色數、精修、dithering、Cubic Bezier、
+gap filling，並多選輸出格式（SVG / VectorDrawable XML /
+ImageVector Kotlin）、保留中繼 SVG、輸出目錄與 Kotlin package。
+多選圖片時每檔依命名規則輸出，見 [docs/OUTPUT-FORMATS.md](../../docs/OUTPUT-FORMATS.md)。
 
 ## 相容性
 

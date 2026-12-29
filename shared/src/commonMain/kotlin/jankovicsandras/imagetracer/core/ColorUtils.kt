@@ -40,6 +40,35 @@ object ColorUtils {
         return doubleArrayOf(l, a, b)
     }
 
+    /** CIELAB (D65) 轉回 sRGB，channel 範圍 0..255（已 clamp）。 */
+    fun labToRgb(l: Double, a: Double, b: Double): IntArray {
+        val fy = (l + 16.0) / 116.0
+        val fx = fy + a / 500.0
+        val fz = fy - b / 200.0
+
+        fun inverseF(t: Double): Double {
+            val cubed = t * t * t
+            return if (cubed > 0.008856) cubed else (t - 16.0 / 116.0) / 7.787
+        }
+
+        val x = inverseF(fx) * 95.047 / 100.0
+        val y = if (l > 903.3 * 0.008856) fy * fy * fy else l / 903.3
+        val z = inverseF(fz) * 108.883 / 100.0
+
+        var r = x * 3.2406 + y * -1.5372 + z * -0.4986
+        var g = x * -0.9689 + y * 1.8758 + z * 0.0415
+        var bl = x * 0.0557 + y * -0.2040 + z * 1.0570
+
+        fun gamma(c: Double): Int {
+            val v = if (c > 0.0031308) 1.055 * c.pow(1.0 / 2.4) - 0.055 else 12.92 * c
+            return (v * 255.0).roundToInt().coerceIn(0, 255)
+        }
+        r = gamma(r).toDouble()
+        g = gamma(g).toDouble()
+        bl = gamma(bl).toDouble()
+        return intArrayOf(r.toInt(), g.toInt(), bl.toInt())
+    }
+
     fun colorDistanceLab(lab1: DoubleArray, lab2: DoubleArray): Double {
         return sqrt((lab1[0] - lab2[0]).pow(2) + (lab1[1] - lab2[1]).pow(2) + (lab1[2] - lab2[2]).pow(2))
     }

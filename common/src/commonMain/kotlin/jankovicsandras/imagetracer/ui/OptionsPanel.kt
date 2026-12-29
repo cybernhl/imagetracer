@@ -3,13 +3,16 @@ package jankovicsandras.imagetracer.ui
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import jankovicsandras.imagetracer.models.QuantizationAlgorithm
 import jankovicsandras.imagetracer.models.TracingOptions
 
 @Composable
@@ -22,13 +25,35 @@ fun OptionsPanel(options: TracingOptions, onUpdate: (TracingOptions) -> Unit) {
         OptionSlider("numberofcolors", options.numberofcolors.toFloat(), 2f, 64f) { onUpdate(options.copy(numberofcolors = it.toInt())) }
         OptionSlider("blurradius", options.blurradius, 0f, 10f) { onUpdate(options.copy(blurradius = it)) }
 
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            Checkbox(checked = options.useOctree, onCheckedChange = { onUpdate(options.copy(useOctree = it)) })
-            Text("Use Octree")
+        Text("Quantization", style = MaterialTheme.typography.titleMedium)
+        QuantizationAlgorithm.entries.forEach { algorithm ->
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                modifier = Modifier.selectable(
+                    selected = options.quantization == algorithm,
+                    onClick = { onUpdate(options.copy(quantization = algorithm)) }
+                )
+            ) {
+                RadioButton(
+                    selected = options.quantization == algorithm,
+                    onClick = { onUpdate(options.copy(quantization = algorithm)) }
+                )
+                Text(algorithm.displayName)
+            }
         }
         Row(verticalAlignment = Alignment.CenterVertically) {
-            Checkbox(checked = options.useCIELAB, onCheckedChange = { onUpdate(options.copy(useCIELAB = it)) })
-            Text("Use CIELAB")
+            Checkbox(
+                checked = options.refineWithKMeans,
+                onCheckedChange = { onUpdate(options.copy(refineWithKMeans = it)) }
+            )
+            Text("Refine with CIELAB K-Means")
+        }
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Checkbox(
+                checked = options.dithering,
+                onCheckedChange = { onUpdate(options.copy(dithering = it)) }
+            )
+            Text("Dithering (Floyd-Steinberg)")
         }
         Row(verticalAlignment = Alignment.CenterVertically) {
             Checkbox(checked = options.useCubic, onCheckedChange = { onUpdate(options.copy(useCubic = it)) })

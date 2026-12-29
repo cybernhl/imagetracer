@@ -1,6 +1,25 @@
 # Imagetracer 多平台影像向量化專案
 
-本專案是一個功能強大的點陣圖 (Raster) 轉向量圖 (Vector/SVG) 工具，支援 Android、JVM (Desktop/CLI) 以及 Web (JS/WasmJs) 多種平台。核心演算法基於 [imagetracer.js](https://github.com/jankovicsandras/imagetracerjs) 的 Java/Kotlin 移植與優化版本。
+本專案是一個功能強大的點陣圖 (Raster) 轉向量圖 (Vector/SVG) 工具，支援 Android、JVM (Desktop/CLI)、Web (JS/WasmJs) 以及 IntelliJ IDEA / Android Studio plugin。核心演算法經 Java 版移植到 Kotlin Multiplatform，並加入多種色彩量化策略。
+
+## 專案關係（血緣）
+
+本專案是 **Java 那條線的後代**；TypeScript 版與 ESM/Deno 版是平行分支，不是上游。完整查證見 [docs/PROVENANCE.md](docs/PROVENANCE.md)。
+
+```text
+András Jankovics  imagetracerjs（JS 原版，Unlicense，1.2.6）
+├─ imagetracerjava（Java desktop，1.1.2，Unlicense）── 直接上游
+│    └─ miguelemosreverte/imagetracerjava（fork，1.1.4，Unlicense）
+├─ imagetracerandroid（Android 版，1.1.2，Unlicense）
+├─ murongg/imagetracer（TypeScript，2022，MIT）     ← 平行分支，非上游
+└─ marmooo/imagetracer（JS ESM/Deno，2024，MIT）    ← 平行分支，非上游
+
+cybernhl/imagetracer（本專案，CMP+KMP，Unlicense）
+  submodule 皆為本專案的 fork：
+  - cybernhl/imagetracerjava                forked from jankovicsandras/imagetracerjava
+  - cybernhl/imagetracerjava_miguelemosreverte  forked from miguelemosreverte/imagetracerjava
+  - cybernhl/imagetracerandroid             forked from jankovicsandras/imagetracerandroid
+```
 
 ## 專案結構與模組說明
 
@@ -12,9 +31,11 @@
 *   **`:app/androidApp`**: 現代化 Android 應用（基於 Compose）。
 *   **`:app/desktopApp`**: 桌面版應用（基於 Compose for Desktop）。
 *   **`:imagetracerjava`**: 原始 Java 核心庫移植。
-*   **`:imagetracerjava_miguelemosreverte`**: 優化版 Java 核心，採用 **Octree (八分樹)** 色彩量化演算法並支援 PDF 導出。
+*   **`:imagetracerjava_miguelemosreverte`**: miguelemosreverte 的 fork（submodule），匯入 Adam Doppelt 的 `Quantize.java`（median-cut 系）取代 K-means 並重構。
 *   **`:imagetracerandroid`**: 傳統 Android 版本實現。
-*   **`:jvmcli`**: JVM 命令行工具。
+*   **`:jvmcli`**: JVM 命令行工具（`--algorithm=` 選量化策略）。
+*   **`:ideaPlugin`** (`plugin/idea`): IntelliJ IDEA / Android Studio plugin，右鍵圖片轉 SVG。
+*   **量化策略** (`shared/.../core/quantize/`): K-Means、K-Means in CIELAB、Median-Cut、Octree、Wu、Popularity、NeuQuant，見 [docs/QUANTIZATION.md](docs/QUANTIZATION.md)。
 
 ## 核心演算法流程 (Process Overview)
 
@@ -50,9 +71,22 @@
 *   **Gradle**: 9.4.1
 *   **Android SDK**: compileSdk 37, minSdk 24
 
+## CI 自動產出
+
+GitHub Actions（`.github/workflows/build.yml`）在 push / PR / 手動觸發時自動產出：
+
+- 核心測試（JVM + JS Node）與 CLI fat jar（含 smoke test）
+- Android debug APK
+- Desktop distributable（Linux / Windows / macOS；macOS .app 已 ad-hoc 簽名並驗證）
+- Web distribution（JS + WasmJs，含 TypeScript 定義）
+- iOS framework（simulator arm64）
+- IDEA / Android Studio plugin zip
+
+打 `v*` tag 時另自動建立 GitHub Release 並附上上述產出。
+
 ## 授權資訊
 
-本專案繼承原始作者的作品，採用 **The Unlicense / PUBLIC DOMAIN** 授權，您可以自由地複製、修改、發布或銷售此軟體。
+本專案繼承原始作者的作品，採用 **The Unlicense / PUBLIC DOMAIN** 授權（見 [LICENSE](LICENSE)），您可以自由地複製、修改、發布或銷售此軟體。murongg / marmooo 的 MIT 只涵蓋他們自己的重寫版，與本專案無關。
 
 ---
 
@@ -60,3 +94,5 @@
 *   [核心演算法詳解 (Process Overview)](imagetracerjava/process_overview.md)
 *   [決定性追蹤設定 (Deterministic Tracing)](imagetracerjava/deterministic.md)
 *   [專案架構優化與未來提案 (Advanced Analysis)](docs/Imagetracer_Analysis_Report.md)
+*   [專案關係與血緣 (Provenance)](docs/PROVENANCE.md)
+*   [色彩量化演算法](docs/QUANTIZATION.md)

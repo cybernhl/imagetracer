@@ -16,8 +16,9 @@
 ---
 
 ## 2. 進階優化版：miguelemosreverte 版本
-*   **演算法升級**：引入 **八叉樹 (Octree)** 色彩量化，提升色彩還原度與處理速度。
-*   **架構重整**：將邏輯拆解為多個 Utility 類別，並增加 PDF 輸出功能。
+*   **演算法升級**：匯入 Adam Doppelt 的 `Quantize.java`（median-cut 系）取代 K-means 量化，改善 palette 飽和度（1.1.3）；1.1.4 只是 Maven 化。
+*   **架構重整**：將邏輯拆解為多個較小的檔案。
+*   更正（2026-12-29 查證）：舊版文件寫的「Octree + PDF」在上游不存在；本專案的 Octree 為自行實作，見 [PROVENANCE.md](PROVENANCE.md)。
 
 ---
 

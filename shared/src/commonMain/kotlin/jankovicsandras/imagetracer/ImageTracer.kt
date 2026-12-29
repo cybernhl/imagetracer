@@ -1,6 +1,6 @@
 package jankovicsandras.imagetracer
 
-import jankovicsandras.imagetracer.core.AdvancedQuantizer
+import jankovicsandras.imagetracer.core.quantize.QuantizationEngine
 import jankovicsandras.imagetracer.core.SelectiveBlur
 import jankovicsandras.imagetracer.core.VectorizingEngine
 import jankovicsandras.imagetracer.models.*
@@ -28,8 +28,8 @@ object ImageTracer {
             imgd
         }
 
-        // 1. 色彩量化 (支援基礎 K-means 或優化版 Octree)
-        val ii = AdvancedQuantizer.quantize(processedImgd, options)
+        // 1. 色彩量化（策略見 QuantizationAlgorithm，預設 K-Means 相容舊版）
+        val ii = QuantizationEngine.quantize(processedImgd, options)
         
         // 2. 圖層分離
         val rawLayers = VectorizingEngine.layering(ii)

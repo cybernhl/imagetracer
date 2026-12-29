@@ -1,74 +1,57 @@
 package jankovicsandras.imagetracer
 
-import org.junit.Test
-import java.io.File
+import jankovicsandras.imagetracer.models.QuantizationAlgorithm
 import jankovicsandras.imagetracer.models.TracingOptions
-import javax.imageio.ImageIO
+import org.junit.Test
+import java.awt.Color
+import java.awt.image.BufferedImage
+import kotlin.test.assertTrue
 
+/**
+ * 合成圖測試（取代舊版寫死本機路徑的測試，CI 上也要真的跑）。
+ */
 class ImageTracerJvmTest {
 
-    private val optimizedOptions = TracingOptions(
-        useOctree = true,
-        useCIELAB = true,
-        useCubic = true,
-        gapFilling = true,
-        numberofcolors = 32, // 對於一般圖片使用較多色彩以保留細節
-        ltres = 1.0f,
-        qtres = 1.0f,
-        pathomit = 8,
-        blurradius = 0f
-    )
-
-    @Test
-    fun testBatchProcessing() {
-        val rootPath = "/Users/neo.chang/Documents/AndroidStudioProjects/Imagetracer/imagetracerjava"
-        
-        // 1. 處理 panda.png
-        processSingleFile(File(rootPath, "panda.png"), File(rootPath, "panda_optimized.svg"))
-
-        // 2. 處理 smiley.png
-        processSingleFile(File(rootPath, "smiley.png"), File(rootPath, "smiley_optimized.svg"))
-
-        // 3. 處理 testimages 目錄
-        val testImagesDir = File(rootPath, "testimages")
-        if (testImagesDir.exists() && testImagesDir.isDirectory) {
-            testImagesDir.listFiles { file -> file.extension.lowercase() == "png" }?.forEach { pngFile ->
-                val outputFile = File(testImagesDir, "${pngFile.nameWithoutExtension}_kotlin.svg")
-                processSingleFile(pngFile, outputFile)
-            }
-        }
-    }
-
-    private fun processSingleFile(inputFile: File, outputFile: File) {
-        if (!inputFile.exists()) {
-            println("File not found: ${inputFile.absolutePath}")
-            return
-        }
-        println("Processing: ${inputFile.name} -> ${outputFile.name}")
-        try {
-            val bufferedImage = ImageIO.read(inputFile)
-            val imageData = bufferedImage.toImageData()
-            val svgString = ImageTracer.process(imageData, optimizedOptions)
-            outputFile.writeText(svgString)
-        } catch (e: Exception) {
-            println("Error processing ${inputFile.name}: ${e.message}")
-        }
+    private fun syntheticImage(): BufferedImage {
+        val image = BufferedImage(64, 64, BufferedImage.TYPE_INT_ARGB)
+        val g = image.createGraphics()
+        g.color = Color(30, 60, 180)
+        g.fillRect(0, 0, 64, 64)
+        g.color = Color(240, 200, 40)
+        g.fillOval(12, 12, 40, 40)
+        g.color = Color(220, 40, 40)
+        g.fillRect(28, 28, 10, 10)
+        g.dispose()
+        return image
     }
 
     @Test
-    fun testProcessedIconLegacy() {
-        // 保留原有的 processed_icon 測試以確保不退化
-        val jpgPath = "/Users/neo.chang/Documents/AndroidStudioProjects/Imagetracer/docs/6305045620581929525.jpg"
-        val outputSvg = "/Users/neo.chang/Documents/AndroidStudioProjects/Imagetracer/docs/processed_icon.svg"
-        val inputFile = File(jpgPath)
-        if (inputFile.exists()) {
-            val bufferedImage = ImageIO.read(inputFile)
-            val imageData = bufferedImage.toImageData()
+    fun testAllAlgorithmsProduceSvg() {
+        val imageData = syntheticImage().toImageData()
+        for (algorithm in QuantizationAlgorithm.entries) {
             val options = TracingOptions(
-                useOctree = true, useCIELAB = true, useCubic = true, gapFilling = true,
-                numberofcolors = 2, ltres = 1.0f, qtres = 1.0f, pathomit = 128, blurradius = 0f
+                quantization = algorithm,
+                numberofcolors = 8,
+                pathomit = 4
             )
-            File(outputSvg).writeText(ImageTracer.process(imageData, options))
+            val svg = ImageTracer.process(imageData, options)
+            assertTrue(svg.contains("<svg"), "$algorithm: missing <svg>")
+            assertTrue(svg.contains("<path"), "$algorithm: missing <path>")
         }
+    }
+
+    @Test
+    fun testLegacyOctreeLabOptionsStillWork() {
+        val imageData = syntheticImage().toImageData()
+        @Suppress("DEPRECATION")
+        val options = TracingOptions(
+            useOctree = true,
+            useCIELAB = true,
+            useCubic = true,
+            gapFilling = true,
+            numberofcolors = 16
+        )
+        val svg = ImageTracer.process(imageData, options)
+        assertTrue(svg.contains("<path"))
     }
 }

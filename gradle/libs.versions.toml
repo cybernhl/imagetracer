@@ -13,6 +13,7 @@ kotlinx-coroutines = "1.11.0"
 kotlinx-serialization = "1.11.0"
 #endregion
 ksp = "2.3.11"
+intellij-platform = "2.10.4"
 #endregion
 
 #region Original Project Versions (Preserved)
@@ -267,6 +268,7 @@ cb-errorproneCore = "2.46.0"
 #endregion
 
 [plugins]
+intellij-platform = { id = "org.jetbrains.intellij.platform", version.ref = "intellij-platform" }
 android_application = { id = "com.android.application", version.ref = "agp" }
 android_library = { id = "com.android.library", version.ref = "agp" }
 #Ref : https://developer.android.com/kotlin/multiplatform/plugin

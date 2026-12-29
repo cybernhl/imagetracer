@@ -80,13 +80,17 @@ dependencyResolutionManagement {
 }
 
 rootProject.name = "Imagetracer"
-//include(":ImagetracerAndroid")
-include(":ImagetracerAndroid")
-project(":ImagetracerAndroid").projectDir = File("./imagetracerandroid/app")
-include(":imagetracerjava")
-project(":imagetracerjava").projectDir = File("./imagetracerjava/imagetracerjava")
-include(":imagetracerjava_miguelemosreverte")
-project(":imagetracerjava_miguelemosreverte").projectDir = File("./imagetracerjava_miguelemosreverte/imagetracerjava")
+// 三個 submodule 是 fork 參考模組（見 docs/PROVENANCE.md），app 不依賴它們。
+// 未初始化 submodule 時（例如 CI 只拉主 repo）不 include，避免設定階段失敗。
+fun includeSubmoduleIfPresent(name: String, dir: String) {
+    if (File(dir).exists()) {
+        include(name)
+        project(name).projectDir = File(dir)
+    }
+}
+includeSubmoduleIfPresent(":ImagetracerAndroid", "./imagetracerandroid/app")
+includeSubmoduleIfPresent(":imagetracerjava", "./imagetracerjava/imagetracerjava")
+includeSubmoduleIfPresent(":imagetracerjava_miguelemosreverte", "./imagetracerjava_miguelemosreverte/imagetracerjava")
 include(":shared")
 
 include(":jvmcli")
@@ -98,3 +102,5 @@ include(":desktopApp")
 project(":desktopApp").projectDir = File("./app/desktopApp")
 include(":webApp")
 project(":webApp").projectDir = File("./app/webApp")
+include(":ideaPlugin")
+project(":ideaPlugin").projectDir = File("./plugin/idea")

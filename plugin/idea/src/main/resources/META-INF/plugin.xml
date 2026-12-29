@@ -1,0 +1,36 @@
+<idea-plugin>
+    <id>com.cybernhl.imagetracer</id>
+    <name>ImageTracer</name>
+    <vendor>cybernhl</vendor>
+    <description><![CDATA[
+    Convert raster images (PNG/JPG/GIF/BMP) to SVG vector graphics
+    directly inside IntelliJ IDEA and Android Studio.
+    Right-click an image in the Project view and choose
+    "Convert Image to SVG (ImageTracer)".
+    Supports multiple color quantization algorithms:
+    K-Means, K-Means in CIELAB, Median-Cut, Octree, Wu variance,
+    Popularity and NeuQuant, with optional CIELAB refinement
+    and Floyd-Steinberg dithering.
+    Based on ImageTracer by Andras Jankovics (Unlicense).
+    ]]></description>
+    <change-notes><![CDATA[
+    1.0.0: Initial release. Image to SVG conversion with
+    selectable quantization algorithms.
+    ]]></change-notes>
+
+    <depends>com.intellij.modules.platform</depends>
+
+    <extensions defaultExtensionNs="com.intellij">
+        <notificationGroup id="ImageTracer" displayType="BALLOON"/>
+    </extensions>
+
+    <actions>
+        <action id="com.cybernhl.imagetracer.ConvertToSvg"
+                class="com.cybernhl.imagetracer.idea.ConvertToSvgAction"
+                text="Convert Image to SVG (ImageTracer)"
+                description="Trace this raster image into an SVG file next to it">
+            <add-to-group group-id="ProjectViewPopupMenu" anchor="last"/>
+            <add-to-group group-id="ToolsMenu" anchor="last"/>
+        </action>
+    </actions>
+</idea-plugin>

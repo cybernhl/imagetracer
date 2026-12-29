@@ -12,7 +12,7 @@ object SVGGenerator {
         val viewboxorviewport = if (options.viewbox) "viewBox=\"0 0 $w $h\" " else "width=\"$w\" height=\"$h\" "
         val svgstr = StringBuilder("<svg $viewboxorviewport" + "version=\"1.1\" xmlns=\"http://www.w3.org/2000/svg\" ")
         if (options.desc) {
-            svgstr.append("desc=\"Created with ImageTracer.kt (Optimized: ${options.useOctree})\" ")
+            svgstr.append("desc=\"Created with ImageTracer.kt (quantization: ${options.quantization.name})\" ")
         }
         svgstr.append(">")
 

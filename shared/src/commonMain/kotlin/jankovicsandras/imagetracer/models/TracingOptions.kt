@@ -24,9 +24,17 @@ data class TracingOptions(
     var blurradius: Float = 0.0f,
     var blurdelta: Float = 20.0f,
 
+    // --- 量化策略 (Quantization Strategy) ---
+    // 明確指定非 KMEANS 時以此為準；KMEANS 時再看舊開關 useOctree。
+    var quantization: QuantizationAlgorithm = QuantizationAlgorithm.KMEANS,
+    var randomSeed: Long = 42L,           // 隨機來源種子（決定性輸出）
+    var refineWithKMeans: Boolean = false, // 量化後再以 CIELAB K-Means 精修 palette
+    var dithering: Boolean = false,       // Floyd-Steinberg 誤差擴散指派（照片用，會碎路徑）
+
     // --- 優化參數 (Optimization Parameters) ---
-    var useOctree: Boolean = false,       // 使用八叉樹色彩量化 (Octree Quantization)
-    var useCIELAB: Boolean = false,       // 使用感知色彩空間 (CIELAB)
+    @Deprecated("改用 quantization = QuantizationAlgorithm.OCTREE")
+    var useOctree: Boolean = false,       // 舊開關：八叉樹色彩量化
+    var useCIELAB: Boolean = false,       // 量化後以 CIELAB 距離重新指派
     var useCubic: Boolean = false,        // 使用三次貝塞爾曲線擬合 (Cubic Bezier)
     var cornerDetection: Boolean = false,  // 銳角偵測 (Corner Detection)
     var gapFilling: Boolean = false       // 縫隙消除 (Gap Filling)

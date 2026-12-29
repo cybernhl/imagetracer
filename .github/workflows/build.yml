@@ -1,0 +1,195 @@
+name: build
+
+on:
+  push:
+    branches: [master]
+    tags: ["v*"]
+  pull_request:
+  workflow_dispatch:
+
+concurrency:
+  group: build-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: write
+
+jobs:
+  core:
+    name: Core tests + CLI jar
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with: { submodules: recursive }
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: "21" }
+      - uses: gradle/actions/setup-gradle@v4
+      - name: Core and CLI tests
+        run: ./gradlew :shared:jvmTest :shared:jsNodeTest :jvmcli:test --stacktrace
+      - name: Build CLI fat jar
+        run: ./gradlew :jvmcli:shadowJar --stacktrace
+      - name: CLI smoke test (synthetic PNG -> SVG, Wu + refine)
+        run: |
+          python3 - <<'PY'
+          import struct, zlib
+          w = h = 64
+          raw = b""
+          for y in range(h):
+              raw += b"\x00"
+              for x in range(w):
+                  if 16 <= x < 48 and 16 <= y < 48:
+                      raw += bytes([240, 200, 40, 255])
+                  else:
+                      raw += bytes([30, 60, 180, 255])
+          def chunk(tag, data):
+              c = struct.pack(">I", len(data)) + tag + data
+              return c + struct.pack(">I", zlib.crc32(tag + data) & 0xffffffff)
+          png = b"\x89PNG\r\n\x1a\n"
+          png += chunk(b"IHDR", struct.pack(">IIBBBBB", w, h, 8, 6, 0, 0, 0))
+          png += chunk(b"IDAT", zlib.compress(raw))
+          png += chunk(b"IEND", b"")
+          open("smoke.png", "wb").write(png)
+          PY
+          java -jar app/jvmcli/build/libs/ImageTracer.jar smoke.png smoke.svg --algorithm=wu --colors=8 --refine
+          grep -q "<svg" smoke.svg
+          grep -q "<path" smoke.svg
+          echo "CLI smoke OK: $(wc -c < smoke.svg) bytes"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: imagetracer-cli-jar
+          path: app/jvmcli/build/libs/ImageTracer.jar
+
+  android:
+    name: Android APK
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with: { submodules: recursive }
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: "21" }
+      - uses: gradle/actions/setup-gradle@v4
+      - run: ./gradlew :androidApp:assembleDebug --stacktrace
+      - uses: actions/upload-artifact@v4
+        with:
+          name: imagetracer-android-apk
+          path: app/androidApp/build/outputs/apk/debug/*.apk
+
+  desktop:
+    name: Desktop (${{ matrix.os }})
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest, macos-latest]
+    steps:
+      - uses: actions/checkout@v4
+        with: { submodules: recursive }
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: "21" }
+      - uses: gradle/actions/setup-gradle@v4
+      - run: ./gradlew :desktopApp:createDistributable --stacktrace
+      - name: Ad-hoc sign macOS .app and verify
+        if: runner.os == 'macOS'
+        run: |
+          APP=$(find app/desktopApp/build/compose/binaries/main/app -maxdepth 1 -name "*.app" | head -1)
+          echo "Signing $APP"
+          codesign --force --deep --sign - "$APP"
+          codesign --verify --deep --strict "$APP"
+          ditto -c -k --keepParent "$APP" imagetracer-desktop-macos.zip
+      - name: Package desktop distributable
+        if: runner.os != 'macOS'
+        shell: bash
+        run: |
+          cd app/desktopApp/build/compose/binaries/main/app
+          if [ "$RUNNER_OS" = "Windows" ]; then
+            powershell -Command "Compress-Archive -Path * -DestinationPath $GITHUB_WORKSPACE/imagetracer-desktop-windows.zip"
+          else
+            tar -czf "$GITHUB_WORKSPACE/imagetracer-desktop-linux.tar.gz" .
+          fi
+      - uses: actions/upload-artifact@v4
+        with:
+          name: imagetracer-desktop-${{ runner.os }}
+          path: |
+            imagetracer-desktop-macos.zip
+            imagetracer-desktop-windows.zip
+            imagetracer-desktop-linux.tar.gz
+          if-no-files-found: ignore
+
+  web:
+    name: Web (JS + Wasm) and JS library
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with: { submodules: recursive }
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: "21" }
+      - uses: gradle/actions/setup-gradle@v4
+      - run: >-
+          ./gradlew :webApp:jsBrowserDistribution
+          :webApp:wasmJsBrowserDistribution
+          :shared:jsNodeProductionLibraryDistribution --stacktrace
+      - uses: actions/upload-artifact@v4
+        with:
+          name: imagetracer-web
+          path: |
+            app/webApp/build/dist/**
+            shared/build/dist/**
+          if-no-files-found: warn
+
+  ios:
+    name: iOS frameworks (simulator arm64)
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+        with: { submodules: recursive }
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: "21" }
+      - uses: gradle/actions/setup-gradle@v4
+      - run: >-
+          ./gradlew :shared:linkDebugFrameworkIosSimulatorArm64
+          :common:linkDebugFrameworkIosSimulatorArm64 --stacktrace
+      - name: Zip frameworks
+        run: |
+          mkdir -p ios-frameworks
+          cp -R shared/build/bin/iosSimulatorArm64/debugFramework/Shared.framework ios-frameworks/
+          cp -R common/build/bin/iosSimulatorArm64/debugFramework/Common.framework ios-frameworks/
+          ditto -c -k ios-frameworks imagetracer-ios-frameworks.zip
+      - uses: actions/upload-artifact@v4
+        with:
+          name: imagetracer-ios-frameworks
+          path: imagetracer-ios-frameworks.zip
+
+  idea-plugin:
+    name: IDEA / Android Studio plugin
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with: { submodules: recursive }
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: "21" }
+      - uses: gradle/actions/setup-gradle@v4
+      - run: ./gradlew :ideaPlugin:test :ideaPlugin:buildPlugin :ideaPlugin:verifyPluginStructure --stacktrace
+      - uses: actions/upload-artifact@v4
+        with:
+          name: imagetracer-idea-plugin
+          path: plugin/idea/build/distributions/*.zip
+
+  release:
+    name: GitHub Release (tags)
+    if: startsWith(github.ref, 'refs/tags/v')
+    needs: [core, android, desktop, web, ios, idea-plugin]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          path: artifacts
+      - name: Create release with artifacts
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          find artifacts -type f | head -50
+          gh release create "$GITHUB_REF_NAME" \
+            --repo "$GITHUB_REPOSITORY" \
+            --title "ImageTracer $GITHUB_REF_NAME" \
+            --generate-notes \
+            $(find artifacts -type f \( -name "*.jar" -o -name "*.apk" -o -name "*.zip" -o -name "*.tar.gz" \) | tr '\n' ' ')

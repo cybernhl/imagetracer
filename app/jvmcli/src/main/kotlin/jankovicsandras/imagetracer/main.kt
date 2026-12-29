@@ -1,18 +1,26 @@
 package jankovicsandras.imagetracer
 
+import jankovicsandras.imagetracer.models.QuantizationAlgorithm
 import jankovicsandras.imagetracer.models.TracingOptions
 import java.io.File
 import javax.imageio.ImageIO
 import kotlin.system.exitProcess
 
 fun main(args: Array<String>) {
-    if (args.isEmpty()) {
-        println("Usage: java -jar ImageTracer.jar <input_file> [output_file]")
+    val positional = args.filter { !it.startsWith("--") }
+    val flags = args.filter { it.startsWith("--") }
+    if (positional.isEmpty()) {
+        println(
+            "Usage: java -jar ImageTracer.jar <input_file|dir> [output_file] " +
+                "[--algorithm=kmeans|kmeans_lab|median_cut|octree|wu|popularity|neuquant] " +
+                "[--colors=N] [--refine] [--dither] [--seed=N]"
+        )
         exitProcess(1)
     }
+    cliOptions = parseOptions(flags)
 
-    val inputPath = args[0]
-    val outputPath = if (args.size > 1) args[1] else "$inputPath.svg"
+    val inputPath = positional[0]
+    val outputPath = if (positional.size > 1) positional[1] else "$inputPath.svg"
 
     val inputFile = File(inputPath)
     if (!inputFile.exists()) {
@@ -36,8 +44,7 @@ fun processFile(inputFile: File, outputFile: File) {
     println("Processing ${inputFile.absolutePath} ...")
     val bufferedImage = ImageIO.read(inputFile) ?: throw Exception("Failed to read image")
     val imageData = bufferedImage.toImageData()
-    val options = TracingOptions()
-    val svgString = ImageTracer.process(imageData, options)
+    val svgString = ImageTracer.process(imageData, cliOptions)
     outputFile.writeText(svgString)
     println("Saved to ${outputFile.absolutePath}")
 }
@@ -52,4 +59,36 @@ fun processDirectory(dir: File) {
         val outputFile = File(file.parent, "${file.name}.svg")
         processFile(file, outputFile)
     }
+}
+
+
+private var cliOptions: TracingOptions = TracingOptions()
+
+private fun parseOptions(flags: List<String>): TracingOptions {
+    var options = TracingOptions()
+    for (flag in flags) {
+        val name = flag.removePrefix("--").substringBefore("=")
+        val value = flag.substringAfter("=", "")
+        options = when (name) {
+            "algorithm" -> {
+                val algorithm = QuantizationAlgorithm.fromName(value)
+                    ?: run {
+                        println("Unknown algorithm: $value")
+                        exitProcess(2)
+                    }
+                options.copy(quantization = algorithm)
+            }
+            "colors" -> options.copy(numberofcolors = value.toIntOrNull() ?: options.numberofcolors)
+            "seed" -> options.copy(randomSeed = value.toLongOrNull() ?: options.randomSeed)
+            "refine" -> options.copy(refineWithKMeans = true)
+            "dither" -> options.copy(dithering = true)
+            "cubic" -> options.copy(useCubic = true)
+            "gap-filling" -> options.copy(gapFilling = true)
+            else -> {
+                println("Unknown flag: $flag")
+                exitProcess(2)
+            }
+        }
+    }
+    return options
 }

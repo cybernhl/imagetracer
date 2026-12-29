@@ -46,6 +46,9 @@ kotlin {
 
     js(IR) {
         browser()
+        nodejs()
+        binaries.library()
+        generateTypeScriptDefinitions()
     }
 
     @OptIn(ExperimentalWasmDsl::class)

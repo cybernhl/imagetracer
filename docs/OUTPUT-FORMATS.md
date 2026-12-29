@@ -95,7 +95,7 @@ public val MyIcon: ImageVector
 
 private fun PathBuilder.myIconPath0Chunk0() {
     moveTo(1f, 2f)
-    quadraticBezierTo(3f, 4f, 5f, 6f)
+    quadTo(3f, 4f, 5f, 6f)
     close()
 }
 ```

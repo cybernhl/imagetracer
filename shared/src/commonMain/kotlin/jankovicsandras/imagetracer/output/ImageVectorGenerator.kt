@@ -93,7 +93,7 @@ object ImageVectorGenerator {
                             "lineTo(${coord(seg.p2.x, options)}, ${coord(seg.p2.y, options)})"
                         )
                         SegmentType.QUADRATIC -> commands.add(
-                            "quadraticBezierTo(${coord(seg.p3.x, options)}, " +
+                            "quadTo(${coord(seg.p3.x, options)}, " +
                                 "${coord(seg.p3.y, options)}, " +
                                 "${coord(seg.p2.x, options)}, ${coord(seg.p2.y, options)})"
                         )

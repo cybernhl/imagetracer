@@ -45,7 +45,7 @@ class ImageVectorGeneratorTest {
         assertTrue(code.contains("fill = SolidColor(Color(0xFFFF0000))"))
         assertTrue(code.contains("pathFillType = PathFillType.EvenOdd"))
         assertTrue(code.contains("moveTo("))
-        assertTrue(code.contains("quadraticBezierTo("))
+        assertTrue(code.contains("quadTo("))
         assertTrue(code.contains("close()"))
     }
 
@@ -63,7 +63,7 @@ class ImageVectorGeneratorTest {
         assertTrue(code.contains("private fun PathBuilder.bigPath0Chunk2()"))
         val chunk0 = code.substringAfter("bigPath0Chunk0() {")
             .substringBefore("private fun PathBuilder.bigPath0Chunk1")
-        val commandLines = chunk0.lines().count { it.contains("quadraticBezierTo") }
+        val commandLines = chunk0.lines().count { it.contains("quadTo") }
         assertTrue(
             commandLines <= ImageVectorGenerator.COMMANDS_PER_CHUNK,
             "chunk has $commandLines quadratic commands"

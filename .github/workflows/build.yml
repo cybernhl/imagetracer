@@ -117,7 +117,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: [ubuntu-latest, windows-latest, macos-14]
+        os: [ubuntu-latest, windows-latest, macos-26]
     steps:
       - uses: actions/checkout@v4
         with: { submodules: recursive }
@@ -178,7 +178,7 @@ jobs:
 
   ios:
     name: iOS frameworks (simulator arm64)
-    runs-on: macos-14
+    runs-on: macos-15
     steps:
       - uses: actions/checkout@v4
         with: { submodules: recursive }

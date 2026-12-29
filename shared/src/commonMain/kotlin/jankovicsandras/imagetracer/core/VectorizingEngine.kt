@@ -126,10 +126,13 @@ object VectorizingEngine {
         val n = path.size
         if (n < 4) return emptyList()
         val corners = mutableListOf<Int>()
+        // internode 是邊中點，90 度角會被拆成兩次 45 度；用 lag=2 的
+        // 窗口方向比較，階梯對角邊（窗口方向仍是對角）不會誤判。
+        val lag = if (n > 8) 2 else 1
         for (i in 0 until n) {
-            val prev = path[(i - 1 + n) % n]
+            val prev = path[(i - lag + n) % n]
             val curr = path[i]
-            val next = path[(i + 1) % n]
+            val next = path[(i + lag) % n]
             val v1x = curr.x - prev.x; val v1y = curr.y - prev.y
             val v2x = next.x - curr.x; val v2y = next.y - curr.y
             val len1 = sqrt(v1x * v1x + v1y * v1y)

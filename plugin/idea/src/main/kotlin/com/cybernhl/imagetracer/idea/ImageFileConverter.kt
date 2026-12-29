@@ -18,15 +18,27 @@ object ImageFileConverter {
     fun isSupported(fileName: String): Boolean =
         fileName.substringAfterLast('.', "").lowercase() in supportedExtensions
 
-    fun convert(image: BufferedImage, options: TracingOptions): String =
+    fun convert(
+        image: BufferedImage,
+        options: TracingOptions,
+        vectorDrawable: Boolean = false
+    ): String = if (vectorDrawable) {
+        ImageTracer.processVectorDrawable(image.toImageData(), options)
+    } else {
         ImageTracer.process(image.toImageData(), options)
+    }
 
-    /** 讀檔轉換並寫到同目錄的 .svg，回傳輸出檔。 */
-    fun convertFile(input: File, options: TracingOptions): File {
+    /** 讀檔轉換並寫到同目錄（.svg 或 VectorDrawable .xml），回傳輸出檔。 */
+    fun convertFile(
+        input: File,
+        options: TracingOptions,
+        vectorDrawable: Boolean = false
+    ): File {
         val image = ImageIO.read(input)
             ?: throw IllegalArgumentException("Cannot decode image: ${input.name}")
-        val output = File(input.parentFile, input.nameWithoutExtension + ".svg")
-        output.writeText(convert(image, options))
+        val ext = if (vectorDrawable) ".xml" else ".svg"
+        val output = File(input.parentFile, input.nameWithoutExtension + ext)
+        output.writeText(convert(image, options, vectorDrawable))
         return output
     }
 }

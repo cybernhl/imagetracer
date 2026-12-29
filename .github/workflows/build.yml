@@ -77,7 +77,33 @@ jobs:
       - uses: actions/setup-java@v5
         with: { distribution: temurin, java-version: "21" }
       - uses: gradle/actions/setup-gradle@v4
-      - run: |
+      - name: Generate VectorDrawable smoke resource via CLI (aapt2 proof)
+        run: |
+          set -o pipefail
+          ./gradlew :jvmcli:shadowJar --stacktrace 2>&1 | tee gradle.log || { grep -E "^e:|error:|FAILED|What went wrong|Exception|Caused by|FAILURE" -A4 gradle.log | head -60 | while IFS= read -r l; do echo "::error::$l"; done; exit 1; }
+          python3 - <<'PY'
+          import struct, zlib
+          w = h = 24
+          raw = b""
+          for y in range(h):
+              raw += b"\x00"
+              for x in range(w):
+                  inside = (x-12)**2 + (y-12)**2 < 100
+                  raw += bytes([255,220,0,255]) if inside else bytes([0,0,0,255])
+          def chunk(tag, data):
+              c = struct.pack(">I", len(data)) + tag + data
+              return c + struct.pack(">I", zlib.crc32(tag+data) & 0xffffffff)
+          png = b"\x89PNG\r\n\x1a\n"
+          png += chunk(b"IHDR", struct.pack(">IIBBBBB", w, h, 8, 6, 0, 0, 0))
+          png += chunk(b"IDAT", zlib.compress(raw))
+          png += chunk(b"IEND", b"")
+          open("smoke.png","wb").write(png)
+          PY
+          java -jar app/jvmcli/build/libs/ImageTracer.jar smoke.png app/androidApp/src/main/res/drawable/ic_imagetracer_smoke.xml --format=vd --preset=small-icon
+          grep -q 'android:fillType="evenOdd"' app/androidApp/src/main/res/drawable/ic_imagetracer_smoke.xml
+          head -20 app/androidApp/src/main/res/drawable/ic_imagetracer_smoke.xml
+      - name: Assemble debug APK (aapt2 compiles the VectorDrawable)
+        run: |
           set -o pipefail
           ./gradlew :androidApp:assembleDebug --stacktrace 2>&1 | tee gradle.log || { grep -E "^e:|error:|FAILED|What went wrong|Exception|Caused by|FAILURE" -A4 gradle.log | head -60 | while IFS= read -r l; do echo "::error::$l"; done; exit 1; }
       - uses: actions/upload-artifact@v4

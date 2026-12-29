@@ -43,6 +43,7 @@ class ConvertToSvgAction : AnAction(), DumbAware {
         )
         if (!dialog.showAndGet()) return
         val options = dialog.tracingOptions()
+        val vectorDrawable = dialog.vectorDrawable()
 
         object : Task.Backgroundable(project, "ImageTracer: converting to SVG", false) {
             override fun run(indicator: ProgressIndicator) {
@@ -53,7 +54,7 @@ class ConvertToSvgAction : AnAction(), DumbAware {
                     indicator.text = virtualFile.name
                     try {
                         val output = ImageFileConverter.convertFile(
-                            File(virtualFile.path), options
+                            File(virtualFile.path), options, vectorDrawable
                         )
                         LocalFileSystem.getInstance()
                             .refreshAndFindFileByIoFile(output)

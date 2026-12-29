@@ -33,9 +33,11 @@ class ConvertOptionsDialog(
     private val gapCheck = JBCheckBox("Gap filling")
     private val smallIconCheck =
         JBCheckBox("Small icon preset (<=64px, smooth curves, no fat stroke)")
+    private val vectorDrawableCheck =
+        JBCheckBox("Android VectorDrawable (.xml, aapt2-safe) instead of SVG")
 
     init {
-        title = "Convert to SVG: $fileName"
+        title = "Convert Image: $fileName"
         init()
     }
 
@@ -48,7 +50,10 @@ class ConvertOptionsDialog(
             .addComponent(cubicCheck)
             .addComponent(gapCheck)
             .addComponent(smallIconCheck)
+            .addComponent(vectorDrawableCheck)
             .panel
+
+    fun vectorDrawable(): Boolean = vectorDrawableCheck.isSelected
 
     fun tracingOptions(): TracingOptions {
         if (smallIconCheck.isSelected) {

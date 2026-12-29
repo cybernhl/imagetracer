@@ -4,6 +4,7 @@ import jankovicsandras.imagetracer.models.QuantizationAlgorithm
 import jankovicsandras.imagetracer.models.TracingOptions
 import jankovicsandras.imagetracer.models.TracingPresets
 import jankovicsandras.imagetracer.output.SVGGenerator
+import jankovicsandras.imagetracer.output.VectorDrawableGenerator
 import java.io.File
 import javax.imageio.ImageIO
 import kotlin.system.exitProcess
@@ -18,14 +19,16 @@ fun main(args: Array<String>) {
                 "[--colors=N] [--refine] [--dither] [--seed=N] " +
                 "[--preset=default|small-icon|curvy|detailed|sharp|smoothed|posterized] " +
                 "[--ltres=F] [--qtres=F] [--pathomit=N] [--scale=F] [--strokewidth=F] " +
-                "[--despeckle=N] [--corner-detection] [--no-optimize-curves]"
+                "[--despeckle=N] [--corner-detection] [--no-optimize-curves] " +
+                "[--format=svg|vd]"
         )
         exitProcess(1)
     }
     cliOptions = parseOptions(flags)
 
     val inputPath = positional[0]
-    val outputPath = if (positional.size > 1) positional[1] else "$inputPath.svg"
+    val defaultExt = if (cliFormat == "vd") "xml" else "svg"
+    val outputPath = if (positional.size > 1) positional[1] else "$inputPath.$defaultExt"
 
     val inputFile = File(inputPath)
     if (!inputFile.exists()) {
@@ -50,7 +53,11 @@ fun processFile(inputFile: File, outputFile: File) {
     val bufferedImage = ImageIO.read(inputFile) ?: throw Exception("Failed to read image")
     val imageData = bufferedImage.toImageData()
     val traced = ImageTracer.imageToTracedata(imageData, cliOptions)
-    val svgString = SVGGenerator.getSvgString(traced, cliOptions)
+    val svgString = if (cliFormat == "vd") {
+        VectorDrawableGenerator.getVectorDrawableString(traced, cliOptions)
+    } else {
+        SVGGenerator.getSvgString(traced, cliOptions)
+    }
     outputFile.writeText(svgString)
     val deltaE = ImageTracer.fidelity(imageData, traced)
     println("Saved to ${outputFile.absolutePath} (${svgString.length} bytes, mean OKLab dE=${"%.4f".format(deltaE)})")
@@ -63,13 +70,15 @@ fun processDirectory(dir: File) {
         name.lowercase().endsWith(".jpg") || 
         name.lowercase().endsWith(".jpeg") 
     }?.forEach { file ->
-        val outputFile = File(file.parent, "${file.name}.svg")
+        val ext = if (cliFormat == "vd") "xml" else "svg"
+        val outputFile = File(file.parent, "${file.name}.$ext")
         processFile(file, outputFile)
     }
 }
 
 
 private var cliOptions: TracingOptions = TracingOptions()
+private var cliFormat: String = "svg"
 
 private fun parseOptions(flags: List<String>): TracingOptions {
     var options = TracingOptions()
@@ -105,6 +114,14 @@ private fun parseOptions(flags: List<String>): TracingOptions {
             "despeckle" -> options.copy(despeckle = value.toIntOrNull() ?: options.despeckle)
             "corner-detection" -> options.copy(cornerDetection = true)
             "no-optimize-curves" -> options.copy(optimizeCurves = false)
+            "format" -> {
+                if (value != "svg" && value != "vd") {
+                    println("Unknown format: $value (svg|vd)")
+                    exitProcess(2)
+                }
+                cliFormat = value
+                options
+            }
             else -> {
                 println("Unknown flag: $flag")
                 exitProcess(2)

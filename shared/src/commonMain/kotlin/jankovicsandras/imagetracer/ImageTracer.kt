@@ -6,6 +6,7 @@ import jankovicsandras.imagetracer.core.SelectiveBlur
 import jankovicsandras.imagetracer.core.VectorizingEngine
 import jankovicsandras.imagetracer.models.*
 import jankovicsandras.imagetracer.output.SVGGenerator
+import jankovicsandras.imagetracer.output.VectorDrawableGenerator
 
 object ImageTracer {
 
@@ -16,6 +17,18 @@ object ImageTracer {
     fun process(imgd: ImageData, options: TracingOptions = TracingOptions()): String {
         val ii = imageToTracedata(imgd, options)
         return SVGGenerator.getSvgString(ii, options)
+    }
+
+    /**
+     * 直接輸出 Android VectorDrawable XML（aapt2-safe，
+     * fillType evenOdd 需 API 24+）。見 docs/VECTOR-DRAWABLE.md。
+     */
+    fun processVectorDrawable(
+        imgd: ImageData,
+        options: TracingOptions = TracingOptions()
+    ): String {
+        val ii = imageToTracedata(imgd, options)
+        return VectorDrawableGenerator.getVectorDrawableString(ii, options)
     }
 
     /**

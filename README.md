@@ -108,3 +108,4 @@ GitHub Actions（`.github/workflows/build.yml`）在 push / PR / 手動觸發時
 *   [專案架構優化與未來提案 (Advanced Analysis)](docs/Imagetracer_Analysis_Report.md)
 *   [專案關係與血緣 (Provenance)](docs/PROVENANCE.md)
 *   [色彩量化演算法](docs/QUANTIZATION.md)
+*   [Android VectorDrawable 輸出](docs/VECTOR-DRAWABLE.md)：核心直接產 aapt2-safe VD（`--format=vd`），不經 SVG 轉換

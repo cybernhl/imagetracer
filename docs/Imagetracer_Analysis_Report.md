@@ -16,9 +16,9 @@
 ---
 
 ## 2. 進階優化版：miguelemosreverte 版本
-*   **演算法升級**：匯入 Adam Doppelt 的 `Quantize.java`（median-cut 系）取代 K-means 量化，改善 palette 飽和度（1.1.3）；1.1.4 只是 Maven 化。
+*   **演算法升級**：匯入 Adam Doppelt 的 `Quantize.java`（ImageMagick 的 Octree 實作）取代 K-means 量化，改善 palette 飽和度（1.1.3）；1.1.4 只是 Maven 化；另有 PDF 輸出（PDFUtils，2020 年 PR 合入）。
 *   **架構重整**：將邏輯拆解為多個較小的檔案。
-*   更正（2026-12-29 查證）：舊版文件寫的「Octree + PDF」在上游不存在；本專案的 Octree 為自行實作，見 [PROVENANCE.md](PROVENANCE.md)。
+*   查證（2026-12-29）：Octree 與 PDF 都存在於上游 miguelemosreverte 版（README 未提）；本專案的 Octree 為自行實作，見 [PROVENANCE.md](PROVENANCE.md)。
 
 ---
 

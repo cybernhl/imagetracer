@@ -19,6 +19,7 @@ data class TracingOptions(
     var qcpr: Float = 0.0f,
     var desc: Boolean = true,
     var viewbox: Boolean = false,
+    var strokewidth: Float = 1.0f,        // SVG 描邊寬度（輸出單位；小圖請設 0）
     
     // Blur
     var blurradius: Float = 0.0f,

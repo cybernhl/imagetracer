@@ -31,7 +31,7 @@ cybernhl/imagetracer（本專案，CMP+KMP，Unlicense）
 *   **`:app/androidApp`**: 現代化 Android 應用（基於 Compose）。
 *   **`:app/desktopApp`**: 桌面版應用（基於 Compose for Desktop）。
 *   **`:imagetracerjava`**: 原始 Java 核心庫移植。
-*   **`:imagetracerjava_miguelemosreverte`**: miguelemosreverte 的 fork（submodule），匯入 Adam Doppelt 的 `Quantize.java`（median-cut 系）取代 K-means 並重構。
+*   **`:imagetracerjava_miguelemosreverte`**: miguelemosreverte 的 fork（submodule），匯入 Adam Doppelt 的 `Quantize.java`（Octree）取代 K-means 並重構，另有 PDF 輸出（PDFUtils）。
 *   **`:imagetracerandroid`**: 傳統 Android 版本實現。
 *   **`:jvmcli`**: JVM 命令行工具（`--algorithm=` 選量化策略）。
 *   **`:ideaPlugin`** (`plugin/idea`): IntelliJ IDEA / Android Studio plugin，右鍵圖片轉 SVG。
@@ -70,6 +70,17 @@ cybernhl/imagetracer（本專案，CMP+KMP，Unlicense）
 *   **JDK**: 21 (由 Foojay Toolchain 自動管理)
 *   **Gradle**: 9.4.1
 *   **Android SDK**: compileSdk 37, minSdk 24
+
+## 小圖輸出很差？（smiley 12x12 的教訓）
+
+預設參數（`ltres/qtres=1`、`pathomit=8`、`stroke-width=1`）是為一般尺寸圖片設計的。
+用在 12x12 的 smiley 上：誤差門檻 1px 相對半徑 5px 的臉太大（曲線被壓成折線）、
+描邊 1 單位佔圖寬 1/12（眼睛嘴巴被描邊吃掉），怎麼調色數都沒用，因為圖只有兩色、
+問題不在量化。原 JS 範例用的是 `ltres 0.1, scale 10`。
+
+解法：用 preset（CLI `--preset=small-icon`，或 `TracingPresets.smallIcon()`）：
+`ltres/qtres=0.1, pathomit=0, scale=10, strokewidth=0`。
+其他 preset：`curvy`、`detailed`、`sharp`、`smoothed`、`posterized`。
 
 ## CI 自動產出
 

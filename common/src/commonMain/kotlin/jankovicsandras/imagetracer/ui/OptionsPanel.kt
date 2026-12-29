@@ -8,12 +8,14 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.RadioButton
+import androidx.compose.material3.TextButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import jankovicsandras.imagetracer.models.QuantizationAlgorithm
 import jankovicsandras.imagetracer.models.TracingOptions
+import jankovicsandras.imagetracer.models.TracingPresets
 
 @Composable
 fun OptionsPanel(options: TracingOptions, onUpdate: (TracingOptions) -> Unit) {
@@ -24,6 +26,14 @@ fun OptionsPanel(options: TracingOptions, onUpdate: (TracingOptions) -> Unit) {
         OptionSlider("qtres", options.qtres, 0f, 10f) { onUpdate(options.copy(qtres = it)) }
         OptionSlider("numberofcolors", options.numberofcolors.toFloat(), 2f, 64f) { onUpdate(options.copy(numberofcolors = it.toInt())) }
         OptionSlider("blurradius", options.blurradius, 0f, 10f) { onUpdate(options.copy(blurradius = it)) }
+
+        Text("Presets", style = MaterialTheme.typography.titleMedium)
+        Row {
+            TextButton(onClick = { onUpdate(TracingPresets.smallIcon()) }) { Text("Small icon") }
+            TextButton(onClick = { onUpdate(TracingPresets.curvy()) }) { Text("Curvy") }
+            TextButton(onClick = { onUpdate(TracingPresets.detailed()) }) { Text("Detailed") }
+            TextButton(onClick = { onUpdate(TracingPresets.sharp()) }) { Text("Sharp") }
+        }
 
         Text("Quantization", style = MaterialTheme.typography.titleMedium)
         QuantizationAlgorithm.entries.forEach { algorithm ->

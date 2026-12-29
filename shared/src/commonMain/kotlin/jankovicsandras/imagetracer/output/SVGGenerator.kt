@@ -91,10 +91,15 @@ object SVGGenerator {
         val a = (c[3].toInt() + 128) / 255.0
         val color = "rgb($r,$g,$b)"
         
-        val stroke = if (options.gapFilling) {
-            "stroke=\"$color\" stroke-width=\"0.5\" stroke-linejoin=\"round\" stroke-linecap=\"round\" "
+        val strokeWidth = if (options.gapFilling) {
+            maxOf(options.strokewidth, 0.5f)
         } else {
-            "stroke=\"$color\" stroke-width=\"1\" "
+            options.strokewidth
+        }
+        val stroke = if (options.gapFilling) {
+            "stroke=\"$color\" stroke-width=\"$strokeWidth\" stroke-linejoin=\"round\" stroke-linecap=\"round\" "
+        } else {
+            "stroke=\"$color\" stroke-width=\"$strokeWidth\" "
         }
         
         return "fill=\"$color\" $stroke opacity=\"$a\" "

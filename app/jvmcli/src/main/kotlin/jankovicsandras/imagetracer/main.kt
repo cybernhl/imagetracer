@@ -2,6 +2,7 @@ package jankovicsandras.imagetracer
 
 import jankovicsandras.imagetracer.models.QuantizationAlgorithm
 import jankovicsandras.imagetracer.models.TracingOptions
+import jankovicsandras.imagetracer.models.TracingPresets
 import java.io.File
 import javax.imageio.ImageIO
 import kotlin.system.exitProcess
@@ -13,7 +14,9 @@ fun main(args: Array<String>) {
         println(
             "Usage: java -jar ImageTracer.jar <input_file|dir> [output_file] " +
                 "[--algorithm=kmeans|kmeans_lab|median_cut|octree|wu|popularity|neuquant] " +
-                "[--colors=N] [--refine] [--dither] [--seed=N]"
+                "[--colors=N] [--refine] [--dither] [--seed=N] " +
+                "[--preset=default|small-icon|curvy|detailed|sharp|smoothed|posterized] " +
+                "[--ltres=F] [--qtres=F] [--pathomit=N] [--scale=F] [--strokewidth=F]"
         )
         exitProcess(1)
     }
@@ -70,6 +73,17 @@ private fun parseOptions(flags: List<String>): TracingOptions {
         val name = flag.removePrefix("--").substringBefore("=")
         val value = flag.substringAfter("=", "")
         options = when (name) {
+            "preset" -> TracingPresets.byName(value) ?: run {
+                println("Unknown preset: $value (known: ${TracingPresets.names})")
+                exitProcess(2)
+            }
+            "ltres" -> options.copy(ltres = value.toFloatOrNull() ?: options.ltres)
+            "qtres" -> options.copy(qtres = value.toFloatOrNull() ?: options.qtres)
+            "pathomit" -> options.copy(pathomit = value.toIntOrNull() ?: options.pathomit)
+            "scale" -> options.copy(scale = value.toFloatOrNull() ?: options.scale)
+            "strokewidth" -> options.copy(
+                strokewidth = value.toFloatOrNull() ?: options.strokewidth
+            )
             "algorithm" -> {
                 val algorithm = QuantizationAlgorithm.fromName(value)
                     ?: run {

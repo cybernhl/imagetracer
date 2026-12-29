@@ -11,8 +11,8 @@ murongg／marmooo 的 MIT 程式碼；借鏡的是「多策略拆分」的組織
 | --- | --- | --- | --- |
 | `KMEANS` | imagetracerjava 原法 | RGB Manhattan 距離迭代平均；已改為種子隨機、決定性 | 與舊版輸出相容 |
 | `KMEANS_LAB` | 本專案 | CIELAB 感知空間 K-Means，Median-Cut 種子 | 照片、品質優先 |
-| `MEDIAN_CUT` | Heckbert 1982；miguelemosreverte fork 的 Quantize.java 同系 | 加權中位數切 box，優先序 = 像素數 × 色域體積 | 一般用途預設推薦、Logo、插畫 |
-| `OCTREE` | Gervautz & Purgathofer 1988 | 八叉樹葉節點 + greedy farthest-point 選色，保留 accent 色 | 大圖、記憶體受限 |
+| `MEDIAN_CUT` | Heckbert 1982 | 加權中位數切 box，優先序 = 像素數 × 色域體積 | 一般用途預設推薦、Logo、插畫 |
+| `OCTREE` | Gervautz & Purgathofer 1988；miguelemosreverte 版 Quantize.java 同系（ImageMagick 實作） | 八叉樹葉節點 + greedy farthest-point 選色，保留 accent 色 | 大圖、記憶體受限 |
 | `WU` | Xiaolin Wu 1991 | 32³ histogram prefix-sum moments，貪婪最小化變異數切分 | 照片、少色數高品質 |
 | `POPULARITY` | Boyle & Lippman | 5-bit histogram 熱門 bucket 平均 | 平坦色塊、保留原色 |
 | `NEUQUANT` | Dekker 1994 方法的簡化自寫版 | Kohonen SOM + frequency/bias，Median-Cut 種子 | 照片漸層（較慢） |

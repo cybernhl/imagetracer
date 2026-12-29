@@ -5,8 +5,8 @@ import jankovicsandras.imagetracer.models.IndexedImage
 import jankovicsandras.imagetracer.models.TracingOptions
 
 /**
- * Median-Cut（Heckbert 1982），miguelemosreverte fork 匯入的
- * Adam Doppelt `Quantize.java` 同屬此系（本實作為自行撰寫）。
+ * Median-Cut（Heckbert 1982），本實作為自行撰寫。
+ * （miguelemosreverte 版的 Quantize.java 是 Octree，不是 median-cut。）
  *
  * 以「像素數 × 色域體積」挑選下一個要切的 box（modified median-cut
  * 式優先序），兼顧大色塊與小面積但色差大的 accent 色；切點為

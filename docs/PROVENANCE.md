@@ -34,7 +34,7 @@ cybernhl/imagetracer（本專案，CMP+KMP）
 | [jankovicsandras/imagetracerjs](https://github.com/jankovicsandras/imagetracerjs) | András Jankovics | Unlicense | **祖先**。JS 原版，點陣圖轉 SVG，現行 1.2.6。本專案不是直接從 1.2.6 移植（新版選項本專案沒有），而是經 Java 版。 |
 | [jankovicsandras/imagetracerjava](https://github.com/jankovicsandras/imagetracerjava) | András Jankovics，2015 | Unlicense | **直接上游**。原作者自述為 imagetracer.js 的 Java port，1.1.2。本專案核心保留其 package 名 `jankovicsandras.imagetracer`，`TracingOptions` 預設值與其 CLI 預設逐項相同。 |
 | [jankovicsandras/imagetracerandroid](https://github.com/jankovicsandras/imagetracerandroid) | András Jankovics | Unlicense | **同源參考**。原作者的 Android 版（1.1.2），`BufferedImage → Bitmap` 的適配思路來源；本專案 Android 入口已改用 Compose，不直接依賴它。 |
-| [miguelemosreverte/imagetracerjava](https://github.com/miguelemosreverte/imagetracerjava) | Miguel E.，2017 fork | Unlicense | **上游的改良 fork**。原作者在 README 推薦的重構版，1.1.4；1.1.3 匯入 Adam Doppelt 的 `Quantize.java`（median-cut 系）取代 K-means 量化並拆小檔案，1.1.4 只是 Maven 化。注意：上游 README **沒有** Octree／PDF，舊文件曾誤寫，見下方更正。 |
+| [miguelemosreverte/imagetracerjava](https://github.com/miguelemosreverte/imagetracerjava) | Miguel E.，2017 fork | Unlicense | **上游的改良 fork**。原作者在 README 推薦的重構版，1.1.4；1.1.3 匯入 Adam Doppelt 的 `Quantize.java`（ImageMagick quantize.c 的 **Octree** 實作）取代 K-means 量化並拆小檔案；1.1.4 只是 Maven 化。另有 `PDFUtils.java`（endanke 的 PR，2020 年合入上游）提供 PDF 輸出，README 未提及。 |
 | [murongg/imagetracer](https://github.com/murongg/imagetracer) | murongg，2022 | MIT | **平行分支，非上游**。TypeScript 重寫版，npm 套件 `imagetracer`。其 API（`imageTracer.imageToSVG` 等）在本專案沒有痕跡。 |
 | [marmooo/imagetracer](https://github.com/marmooo/imagetracer) | marmooo，2024 | MIT | **平行分支，非上游**。JS 版，支援 ESM/Deno，量化拆到 `@marmooo/color-reducer` 提供多種演算法，API 為 `toSVG`／`toTraceData`。本專案借鏡的是「量化演算法拆分、多策略」這個**想法**，演算法為自行實作，未複製其程式碼。 |
 | [cybernhl/imagetracerjava](https://github.com/cybernhl/imagetracerjava/tree/dfefa480dc8099c99e827085d8f857b73ab21a2e)（submodule） | forked from jankovicsandras/imagetracerjava | Unlicense | 本專案的 fork，submodule 釘在 `dfefa48`。參考／舊模組，app 不依賴它。 |
@@ -69,13 +69,13 @@ murongg 與 marmooo 的 MIT 只涵蓋他們自己的重寫版，與本專案無�
 
 ## 更正紀錄
 
-- 舊版 README 與 `docs/Imagetracer_Analysis_Report.md` 曾寫
-  miguelemosreverte 版「採用 Octree 色彩量化並支援 PDF 導出」。
-  查證上游後確認：該 fork 是匯入 Adam Doppelt 的 `Quantize.java`
-  並重構，README 未提 Octree／PDF。本專案的 Octree 是自行實作的增補，
-  文件已更正（2026-12-29）。
+- miguelemosreverte 版的 Octree 與 PDF 曾被誤判為文件誤寫
+  （2026-12-29 查證更正）：`Quantize.java` 檔頭明寫是 ImageMagick
+  quantize.c 的 oct-tree 實作（Adam Doppelt），`PDFUtils.java`
+  是 2020 年合入上游的 PR；兩者都存在，只是 README 沒寫。
+  本專案 `core/quantize/OctreeQuantizer.kt` 是自行實作，未複製該檔。
 - 三個 `cybernhl/*` submodule 經維護者確認皆為 fork（見上表連結與
   釘住的 commit，2026-12-29 核對公開頁面，README 與上游一致：
   imagetracerjava/imagetracerandroid 為 1.1.2、miguelemosreverte 版
-  為 1.1.4 且使用 Adam Doppelt 的 Quantize.java）。fork 內是否有
+  為 1.1.4，含 Octree 版 Quantize.java 與 PDFUtils）。fork 內是否有
   本地修改未逐檔核對，不宣稱與上游逐字相同。

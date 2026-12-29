@@ -7,6 +7,7 @@ import com.intellij.ui.components.JBLabel
 import com.intellij.util.ui.FormBuilder
 import jankovicsandras.imagetracer.models.QuantizationAlgorithm
 import jankovicsandras.imagetracer.models.TracingOptions
+import jankovicsandras.imagetracer.models.TracingPresets
 import javax.swing.JComboBox
 import javax.swing.JComponent
 import javax.swing.JSpinner
@@ -30,6 +31,8 @@ class ConvertOptionsDialog(
     private val ditherCheck = JBCheckBox("Dithering (Floyd-Steinberg, photos)")
     private val cubicCheck = JBCheckBox("Cubic Bezier fitting")
     private val gapCheck = JBCheckBox("Gap filling")
+    private val smallIconCheck =
+        JBCheckBox("Small icon preset (<=64px, smooth curves, no fat stroke)")
 
     init {
         title = "Convert to SVG: $fileName"
@@ -44,14 +47,23 @@ class ConvertOptionsDialog(
             .addComponent(ditherCheck)
             .addComponent(cubicCheck)
             .addComponent(gapCheck)
+            .addComponent(smallIconCheck)
             .panel
 
-    fun tracingOptions(): TracingOptions = TracingOptions(
+    fun tracingOptions(): TracingOptions {
+        if (smallIconCheck.isSelected) {
+            return TracingPresets.smallIcon().copy(
+                quantization = QuantizationAlgorithm.entries[algorithmBox.selectedIndex],
+                numberofcolors = colorsSpinner.value as Int
+            )
+        }
+        return TracingOptions(
         quantization = QuantizationAlgorithm.entries[algorithmBox.selectedIndex],
         numberofcolors = colorsSpinner.value as Int,
         refineWithKMeans = refineCheck.isSelected,
         dithering = ditherCheck.isSelected,
         useCubic = cubicCheck.isSelected,
-        gapFilling = gapCheck.isSelected
-    )
+            gapFilling = gapCheck.isSelected
+        )
+    }
 }

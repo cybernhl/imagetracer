@@ -117,7 +117,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: [ubuntu-latest, windows-latest, macos-26]
+        os: [ubuntu-latest, windows-latest]
     steps:
       - uses: actions/checkout@v4
         with: { submodules: recursive }
@@ -176,8 +176,10 @@ jobs:
             shared/build/dist/**
           if-no-files-found: warn
 
-  ios:
-    name: iOS frameworks (simulator arm64)
+  # macOS runner 容量緊張：Desktop .app 與 iOS frameworks 合併成
+  # 單一 job，只搶一台 mac runner。
+  macos:
+    name: macOS (Desktop app + iOS frameworks)
     runs-on: macos-15
     steps:
       - uses: actions/checkout@v4
@@ -185,7 +187,23 @@ jobs:
       - uses: actions/setup-java@v5
         with: { distribution: temurin, java-version: "21" }
       - uses: gradle/actions/setup-gradle@v4
-      - run: |
+      - name: Desktop distributable
+        run: |
+          set -o pipefail
+          ./gradlew :desktopApp:createDistributable --stacktrace 2>&1 | tee gradle.log || { grep -E "^e:|error:|FAILED|What went wrong|Exception|Caused by|FAILURE" -A4 gradle.log | head -60 | while IFS= read -r l; do echo "::error::$l"; done; exit 1; }
+      - name: Ad-hoc sign macOS .app and verify
+        run: |
+          APP=$(find app/desktopApp/build/compose/binaries/main/app -maxdepth 1 -name "*.app" | head -1)
+          echo "Signing $APP"
+          codesign --force --deep --sign - "$APP"
+          codesign --verify --deep --strict "$APP"
+          ditto -c -k --keepParent "$APP" imagetracer-desktop-macos.zip
+      - uses: actions/upload-artifact@v4
+        with:
+          name: imagetracer-desktop-macOS
+          path: imagetracer-desktop-macos.zip
+      - name: iOS frameworks (simulator arm64)
+        run: |
           set -o pipefail
           ./gradlew :shared:linkDebugFrameworkIosSimulatorArm64 :common:linkDebugFrameworkIosSimulatorArm64 --stacktrace 2>&1 | tee gradle.log || { grep -E "^e:|error:|FAILED|What went wrong|Exception|Caused by|FAILURE" -A4 gradle.log | head -60 | while IFS= read -r l; do echo "::error::$l"; done; exit 1; }
       - name: Zip frameworks
@@ -219,7 +237,7 @@ jobs:
   release:
     name: GitHub Release (tags)
     if: startsWith(github.ref, 'refs/tags/v')
-    needs: [core, android, desktop, web, ios, idea-plugin]
+    needs: [core, android, desktop, web, macos, idea-plugin]
     runs-on: ubuntu-latest
     steps:
       - uses: actions/download-artifact@v4

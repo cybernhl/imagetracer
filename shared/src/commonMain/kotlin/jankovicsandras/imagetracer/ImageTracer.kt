@@ -1,5 +1,6 @@
 package jankovicsandras.imagetracer
 
+import jankovicsandras.imagetracer.core.ColorUtils
 import jankovicsandras.imagetracer.core.quantize.QuantizationEngine
 import jankovicsandras.imagetracer.core.SelectiveBlur
 import jankovicsandras.imagetracer.core.VectorizingEngine
@@ -45,5 +46,33 @@ object ImageTracer {
         
         ii.layers = layersSegments
         return ii
+    }
+
+    /**
+     * 保真度：原圖與量化結果的平均 OKLab ΔE（越小越好，0 = 無損）。
+     * 用來客觀比較量化策略/參數，而非憑肉眼。
+     */
+    fun fidelity(imgd: ImageData, indexed: IndexedImage): Double {
+        val paletteOklab = Array(indexed.palette.size) { k ->
+            val c = indexed.palette[k]
+            ColorUtils.rgbToOklab(c[0].toInt() + 128, c[1].toInt() + 128, c[2].toInt() + 128)
+        }
+        var total = 0.0
+        var count = 0L
+        for (y in 0 until imgd.height) {
+            for (x in 0 until imgd.width) {
+                val idx = indexed.array[y + 1][x + 1]
+                if (idx !in paletteOklab.indices) continue
+                val i = (y * imgd.width + x) * 4
+                val orig = ColorUtils.rgbToOklab(
+                    imgd.data[i].toInt() + 128,
+                    imgd.data[i + 1].toInt() + 128,
+                    imgd.data[i + 2].toInt() + 128
+                )
+                total += ColorUtils.colorDistanceOklab(orig, paletteOklab[idx])
+                count++
+            }
+        }
+        return if (count == 0L) 0.0 else total / count
     }
 }

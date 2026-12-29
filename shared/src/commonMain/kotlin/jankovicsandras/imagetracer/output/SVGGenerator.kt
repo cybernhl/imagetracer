@@ -43,7 +43,11 @@ object SVGGenerator {
             
             for (path in paths) {
                 val first = path[0].p1
-                svgstr.append("M ${first.x * options.scale} ${first.y * options.scale} ")
+                if (options.roundcoords == -1) {
+                    svgstr.append("M ${num(first.x * options.scale)} ${num(first.y * options.scale)} ")
+                } else {
+                    svgstr.append("M ${f(first.x, options)} ${f(first.y, options)} ")
+                }
                 for (seg in path) {
                     if (options.roundcoords == -1) {
                         renderPathSegmentUnrounded(svgstr, seg, options)
@@ -64,9 +68,9 @@ object SVGGenerator {
     private fun renderPathSegmentUnrounded(sb: StringBuilder, seg: Segment, options: TracingOptions) {
         val s = options.scale
         when (seg.type) {
-            SegmentType.LINE -> sb.append("L ${seg.p2.x * s} ${seg.p2.y * s} ")
-            SegmentType.QUADRATIC -> sb.append("Q ${seg.p3.x * s} ${seg.p3.y * s} ${seg.p2.x * s} ${seg.p2.y * s} ")
-            SegmentType.CUBIC -> sb.append("C ${seg.p3.x * s} ${seg.p3.y * s} ${seg.p4.x * s} ${seg.p4.y * s} ${seg.p2.x * s} ${seg.p2.y * s} ")
+            SegmentType.LINE -> sb.append("L ${num(seg.p2.x * s)} ${num(seg.p2.y * s)} ")
+            SegmentType.QUADRATIC -> sb.append("Q ${num(seg.p3.x * s)} ${num(seg.p3.y * s)} ${num(seg.p2.x * s)} ${num(seg.p2.y * s)} ")
+            SegmentType.CUBIC -> sb.append("C ${num(seg.p3.x * s)} ${num(seg.p3.y * s)} ${num(seg.p4.x * s)} ${num(seg.p4.y * s)} ${num(seg.p2.x * s)} ${num(seg.p2.y * s)} ")
         }
     }
 
@@ -81,7 +85,18 @@ object SVGGenerator {
     private fun f(v: Double, opt: TracingOptions): String {
         val scaled = v * opt.scale
         val p = 10.0.pow(opt.roundcoords.toDouble())
-        return (floor(scaled * p + 0.5) / p).toString()
+        return num(floor(scaled * p + 0.5) / p)
+    }
+
+    /**
+     * 跨平台一致的瘦身數字格式：去尾零與多餘小數點
+     * （JVM 的 "1.0" 與 JS 的 "1" 統一成 "1"），輸出更小且決定性。
+     */
+    internal fun num(v: Double): String {
+        if (v == 0.0) return "0"
+        val s = v.toString()
+        if (!s.contains('.') || s.contains('E') || s.contains('e')) return s
+        return s.trimEnd('0').trimEnd('.')
     }
 
     private fun toSvgColorStr(c: ByteArray, options: TracingOptions): String {
@@ -97,11 +112,11 @@ object SVGGenerator {
             options.strokewidth
         }
         val stroke = if (options.gapFilling) {
-            "stroke=\"$color\" stroke-width=\"$strokeWidth\" stroke-linejoin=\"round\" stroke-linecap=\"round\" "
+            "stroke=\"$color\" stroke-width=\"${num(strokeWidth.toDouble())}\" stroke-linejoin=\"round\" stroke-linecap=\"round\" "
         } else {
-            "stroke=\"$color\" stroke-width=\"$strokeWidth\" "
+            "stroke=\"$color\" stroke-width=\"${num(strokeWidth.toDouble())}\" "
         }
         
-        return "fill=\"$color\" $stroke opacity=\"$a\" "
+        return "fill=\"$color\" $stroke opacity=\"${num(a)}\" "
     }
 }

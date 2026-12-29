@@ -115,6 +115,39 @@ internal object PaletteAssigner {
         return IndexedImage(imgd.width, imgd.height, arr, palette)
     }
 
+    /** 以 OKLab 距離（ΔE）指派，alpha 另計。 */
+    fun assignNearestOklab(imgd: ImageData, palette: Array<ByteArray>): IndexedImage {
+        val decoded = Array(palette.size) { decode(palette[it]) }
+        val oklabPalette = Array(palette.size) {
+            ColorUtils.rgbToOklab(decoded[it][0], decoded[it][1], decoded[it][2])
+        }
+        val arr = emptyIndex(imgd)
+        for (y in 0 until imgd.height) {
+            for (x in 0 until imgd.width) {
+                val i = y * imgd.width + x
+                val lab = ColorUtils.rgbToOklab(
+                    channel(imgd, i, 0), channel(imgd, i, 1), channel(imgd, i, 2)
+                )
+                val a = channel(imgd, i, 3)
+                var best = 0
+                var bestDist = Double.MAX_VALUE
+                for (k in oklabPalette.indices) {
+                    val dl = lab[0] - oklabPalette[k][0]
+                    val da = lab[1] - oklabPalette[k][1]
+                    val db = lab[2] - oklabPalette[k][2]
+                    val dAlpha = (a - decoded[k][3]) / 255.0
+                    val dist = dl * dl + da * da + db * db + dAlpha * dAlpha * 0.5
+                    if (dist < bestDist) {
+                        bestDist = dist
+                        best = k
+                    }
+                }
+                arr[y + 1][x + 1] = best
+            }
+        }
+        return IndexedImage(imgd.width, imgd.height, arr, palette)
+    }
+
     /**
      * Floyd–Steinberg error diffusion 指派。漸層較平滑，但會製造大量
      * 孤立像素、讓後續路徑掃描產生碎路徑；預設關閉，適合照片預覽，

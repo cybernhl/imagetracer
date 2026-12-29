@@ -29,8 +29,10 @@ data class TracingOptions(
     // 明確指定非 KMEANS 時以此為準；KMEANS 時再看舊開關 useOctree。
     var quantization: QuantizationAlgorithm = QuantizationAlgorithm.KMEANS,
     var randomSeed: Long = 42L,           // 隨機來源種子（決定性輸出）
-    var refineWithKMeans: Boolean = false, // 量化後再以 CIELAB K-Means 精修 palette
+    var refineWithKMeans: Boolean = false, // 量化後再以 OKLab Lloyd relaxation 精修 palette
     var dithering: Boolean = false,       // Floyd-Steinberg 誤差擴散指派（照片用，會碎路徑）
+    var despeckle: Int = 0,               // 區域清理：小於此像素數的孤立區域改派周圍多數色（0=關）
+    var optimizeCurves: Boolean = true,   // opticurve：合併相鄰 quadratic segment（誤差仍在 qtres 內）
 
     // --- 優化參數 (Optimization Parameters) ---
     @Deprecated("改用 quantization = QuantizationAlgorithm.OCTREE")

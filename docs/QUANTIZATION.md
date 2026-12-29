@@ -10,7 +10,8 @@ murongg／marmooo 的 MIT 程式碼；借鏡的是「多策略拆分」的組織
 | 策略 | 來源 | 特性 | 適合 |
 | --- | --- | --- | --- |
 | `KMEANS` | imagetracerjava 原法 | RGB Manhattan 距離迭代平均；已改為種子隨機、決定性 | 與舊版輸出相容 |
-| `KMEANS_LAB` | 本專案 | CIELAB 感知空間 K-Means，Median-Cut 種子 | 照片、品質優先 |
+| `KMEANS_LAB` | 本專案 | CIELAB 感知空間 K-Means，Median-Cut 種子 | 相容舊輸出 |
+| `KMEANS_OKLAB` | Ottosson 2020 OKLab | OKLab 空間 K-Means，藍/紫色相不漂移 | 照片、品質優先（2026 預設感知空間） |
 | `MEDIAN_CUT` | Heckbert 1982 | 加權中位數切 box，優先序 = 像素數 × 色域體積 | 一般用途預設推薦、Logo、插畫 |
 | `OCTREE` | Gervautz & Purgathofer 1988；miguelemosreverte 版 Quantize.java 同系（ImageMagick 實作） | 八叉樹葉節點 + greedy farthest-point 選色，保留 accent 色 | 大圖、記憶體受限 |
 | `WU` | Xiaolin Wu 1991 | 32³ histogram prefix-sum moments，貪婪最小化變異數切分 | 照片、少色數高品質 |
@@ -21,8 +22,16 @@ murongg／marmooo 的 MIT 程式碼；借鏡的是「多策略拆分」的組織
 
 - `quantization`：策略（預設 `KMEANS` 相容舊版；新用途建議
   `MEDIAN_CUT` 或 `WU`）。
-- `refineWithKMeans`：任一策略選完 palette 後，再跑 CIELAB
-  K-Means 精修（hybrid，通常再降感知誤差）。
+- `refineWithKMeans`：任一策略選完 palette 後，再跑 OKLab
+  Lloyd relaxation 精修（hybrid，降低平均 OKLab ΔE）。
+- `despeckle`：區域清理，小於門檻像素的孤立同色區域改派周圍
+  多數色（VTracer/Potrace 的 speckle removal），減少碎路徑。
+- `optimizeCurves`（預設開）：opticurve 合併相鄰 quadratic
+  segment（誤差仍在 qtres 內），減少節點數。
+- `cornerDetection`：方向變化大的 internode 強制分段，
+  銳角不被曲線平滑掉（sharp/small-icon preset 預設開）。
+- 保真度：`ImageTracer.fidelity(imgd, indexed)` 回傳平均
+  OKLab ΔE，CLI 會印出，可客觀比較策略與參數。
 - `dithering`：Floyd–Steinberg 誤差擴散指派。漸層平滑，但製造
   孤立像素、路徑變碎；照片預覽可用，Logo 向量化不要開。
 - `randomSeed`：K-Means／NeuQuant 的隨機種子，預設 42，
@@ -47,7 +56,7 @@ CLI：
 
 ```bash
 java -jar ImageTracer.jar input.png output.svg --algorithm=wu --colors=16 --refine
-# --algorithm=kmeans|kmeans_lab|median_cut|octree|wu|popularity|neuquant
+# --algorithm=kmeans|kmeans_lab|kmeans_oklab|median_cut|octree|wu|popularity|neuquant
 # 其他旗標：--dither --seed=N --cubic --gap-filling
 ```
 
@@ -71,3 +80,14 @@ IDEA／Android Studio plugin 的對話框可直接選策略，見
 - **Binary Split（Orchard & Bouman）**：與 Wu 同屬變異數切分，
   Wu 已覆蓋且實作較單純。
 - **Fuzzy C-Means**：文獻顯示相對 hard K-Means 無明顯優勢、較慢。
+
+
+## 2026 技術取捨：為什麼不接 AI 模型
+
+2026 的共識是古典 tracer 仍勝過 AI 向量化模型：StarVector、
+OmniSVG 等需要 16GB+ GPU、單張 10-80 秒，且在公開 benchmark
+上輸給 VTracer 這類古典管線。因此本專案不接 AI 模型，而是把
+VTracer/Potrace 的現代技法搬進純 Kotlin 核心：OKLab 感知量化、
+despeckle 區域清理、opticurve 節點削減、corner 保留、
+ΔE 保真度量測與 SVG 輸出瘦身。全部平台（Android/JVM/iOS/Web/
+IDE plugin）共用同一份實作、決定性輸出、無 GPU 依賴。

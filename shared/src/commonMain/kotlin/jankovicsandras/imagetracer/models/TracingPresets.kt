@@ -17,7 +17,8 @@ object TracingPresets {
         numberofcolors = 16,
         scale = 10.0f,
         strokewidth = 0.0f,
-        quantization = QuantizationAlgorithm.MEDIAN_CUT
+        quantization = QuantizationAlgorithm.MEDIAN_CUT,
+        cornerDetection = true
     )
 
     /** 曲線優先：更低門檻，路徑更貼合邊緣。 */
@@ -44,7 +45,9 @@ object TracingPresets {
         ltres = 0.1f,
         qtres = 0.01f,
         pathomit = 4,
-        quantization = QuantizationAlgorithm.MEDIAN_CUT
+        quantization = QuantizationAlgorithm.MEDIAN_CUT,
+        cornerDetection = true,
+        despeckle = 2
     )
 
     /** 平滑：先 selective blur 再描邊，適合照片海報化。 */
@@ -52,14 +55,16 @@ object TracingPresets {
         blurradius = 5.0f,
         blurdelta = 64.0f,
         roundcoords = 0,
-        quantization = QuantizationAlgorithm.WU
+        quantization = QuantizationAlgorithm.WU,
+        despeckle = 8
     )
 
-    /** 海報化：少色 + Wu 量化 + CIELAB 精修。 */
+    /** 海報化：少色 + Wu 量化 + OKLab 精修 + 區域清理。 */
     fun posterized(): TracingOptions = TracingOptions(
         numberofcolors = 8,
         quantization = QuantizationAlgorithm.WU,
-        refineWithKMeans = true
+        refineWithKMeans = true,
+        despeckle = 4
     )
 
     fun byName(name: String): TracingOptions? =

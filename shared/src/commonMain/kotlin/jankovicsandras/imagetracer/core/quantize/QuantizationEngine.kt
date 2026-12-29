@@ -11,7 +11,7 @@ import jankovicsandras.imagetracer.models.TracingOptions
  * 2. 否則舊開關 [TracingOptions.useOctree] = true 時用 OCTREE（相容舊版）。
  * 3. 否則 KMEANS（原 imagetracerjava 行為）。
  *
- * 後處理（依序）：`refineWithKMeans` 的 CIELAB 精修、舊開關
+ * 後處理（依序）：`refineWithKMeans` 的 OKLab 精修、舊開關
  * `useCIELAB` 的 LAB 重新指派、`dithering` 的誤差擴散指派、
  * 大圖的 soft median filter（去孤立噪點，沿用舊行為）。
  */
@@ -26,6 +26,7 @@ object QuantizationEngine {
     fun quantizerFor(algorithm: QuantizationAlgorithm): ColorQuantizer = when (algorithm) {
         QuantizationAlgorithm.KMEANS -> KMeansQuantizer
         QuantizationAlgorithm.KMEANS_LAB -> LabKMeansQuantizer
+        QuantizationAlgorithm.KMEANS_OKLAB -> OklabKMeansQuantizer
         QuantizationAlgorithm.MEDIAN_CUT -> MedianCutQuantizer
         QuantizationAlgorithm.OCTREE -> OctreeQuantizer
         QuantizationAlgorithm.WU -> WuQuantizer
@@ -37,17 +38,22 @@ object QuantizationEngine {
         val algorithm = effectiveAlgorithm(options)
         var result = quantizerFor(algorithm).quantize(imgd, options)
 
-        if (options.refineWithKMeans && algorithm != QuantizationAlgorithm.KMEANS_LAB) {
-            val refined = LabKMeansQuantizer.refinePalette(
+        if (options.refineWithKMeans && algorithm != QuantizationAlgorithm.KMEANS_OKLAB) {
+            // OKLab Lloyd relaxation 精修（取代舊 CIELAB 精修，感知更均勻）
+            val refined = OklabKMeansQuantizer.refinePalette(
                 imgd, result.palette, options.colorquantcycles.coerceAtLeast(3)
             )
-            result = PaletteAssigner.assignNearestLab(imgd, refined)
+            result = PaletteAssigner.assignNearestOklab(imgd, refined)
         } else if (options.useCIELAB && algorithm != QuantizationAlgorithm.KMEANS_LAB) {
             result = PaletteAssigner.assignNearestLab(imgd, result.palette)
         }
 
         if (options.dithering) {
             result = PaletteAssigner.assignDithered(imgd, result.palette)
+        }
+
+        if (options.despeckle > 1) {
+            Despeckle.clean(result, options.despeckle)
         }
 
         if (imgd.width > 500) {

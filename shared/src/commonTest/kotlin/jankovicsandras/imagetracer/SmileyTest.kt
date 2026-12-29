@@ -51,7 +51,7 @@ class SmileyTest {
         assertTrue(svg.contains("<path"), "missing path")
         assertTrue(quadratic >= 8, "expected smooth quadratic segments, got $quadratic")
         assertTrue(
-            svg.contains("stroke-width=\"0.0\""),
+            svg.contains("stroke-width=\"0\""),
             "small icon must not have fat stroke: $svg"
         )
         // scale 10 -> 120x120 canvas
@@ -62,6 +62,6 @@ class SmileyTest {
     fun defaultOptionsHaveFatStrokeOnSmallImage() {
         // 記錄問題本質：預設 stroke-width=1 在 12px 圖上佔 1/12 寬
         val svg = ImageTracer.process(smiley(), TracingOptions())
-        assertTrue(svg.contains("stroke-width=\"1.0\""))
+        assertTrue(svg.contains("stroke-width=\"1\""))
     }
 }

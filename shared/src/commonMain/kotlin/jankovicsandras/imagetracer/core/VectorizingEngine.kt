@@ -118,7 +118,51 @@ object VectorizingEngine {
         return ins
     }
 
+    /**
+     * 銳角偵測：internode 方向變化 >= 約 70 度（cos < 0.35）的位置
+     * 視為角點。回傳角點在 path 中的 index。
+     */
+    fun cornerIndices(path: List<Point>): List<Int> {
+        val n = path.size
+        if (n < 4) return emptyList()
+        val corners = mutableListOf<Int>()
+        for (i in 0 until n) {
+            val prev = path[(i - 1 + n) % n]
+            val curr = path[i]
+            val next = path[(i + 1) % n]
+            val v1x = curr.x - prev.x; val v1y = curr.y - prev.y
+            val v2x = next.x - curr.x; val v2y = next.y - curr.y
+            val len1 = sqrt(v1x * v1x + v1y * v1y)
+            val len2 = sqrt(v2x * v2x + v2y * v2y)
+            if (len1 < 1e-9 || len2 < 1e-9) continue
+            val cos = (v1x * v2x + v1y * v2y) / (len1 * len2)
+            if (cos < 0.35) corners.add(i)
+        }
+        return corners
+    }
+
     fun tracePath(path: List<Point>, options: TracingOptions): List<Segment> {
+        if (options.cornerDetection) {
+            val corners = cornerIndices(path)
+            if (corners.isNotEmpty()) {
+                // 旋轉 path 使其從角點開始，逐段擬合：角點強制分段，
+                // 不被 quadratic 平滑掉（Potrace 的 corner threshold 做法）。
+                val start = corners[0]
+                val rotated = path.drop(start) + path.take(start)
+                val rotatedCorners = corners.map { (it - start + path.size) % path.size }.sorted()
+                val segments = mutableListOf<Segment>()
+                for (ci in rotatedCorners.indices) {
+                    val segStart = rotatedCorners[ci]
+                    val segEnd = if (ci + 1 < rotatedCorners.size) rotatedCorners[ci + 1] else 0
+                    val fitted = fitseq(rotated, options, segStart, segEnd)
+                    if (fitted.isNotEmpty()) {
+                        segments.add(fitted[0].copy(isCorner = true))
+                        segments.addAll(fitted.drop(1))
+                    }
+                }
+                return if (options.optimizeCurves) optimizeCurves(segments, options) else segments
+            }
+        }
         val smp = mutableListOf<Segment>()
         var pcnt = 0
         val pathlength = path.size
@@ -136,7 +180,75 @@ object VectorizingEngine {
             
             if (seqend > 0) { pcnt = seqend } else { pcnt = pathlength }
         }
-        return smp
+        return if (options.optimizeCurves) optimizeCurves(smp, options) else smp
+    }
+
+    /**
+     * opticurve（Potrace 技法）：相鄰 quadratic segment 若能以單一
+     * quadratic 取代且取樣誤差（距離平方）仍在 qtres 內就合併，
+     * 減少節點數。角點（isCorner）不跨越合併。
+     */
+    fun optimizeCurves(segments: List<Segment>, options: TracingOptions): List<Segment> {
+        if (segments.size < 2) return segments
+        var current = segments
+        var merged = true
+        while (merged) {
+            merged = false
+            val out = mutableListOf<Segment>()
+            var i = 0
+            while (i < current.size) {
+                if (i + 1 < current.size) {
+                    val combined = tryMergeQuadratics(current[i], current[i + 1], options)
+                    if (combined != null) {
+                        out.add(combined)
+                        i += 2
+                        merged = true
+                        continue
+                    }
+                }
+                out.add(current[i])
+                i++
+            }
+            current = out
+        }
+        return current
+    }
+
+    private fun tryMergeQuadratics(a: Segment, b: Segment, options: TracingOptions): Segment? {
+        if (a.type != SegmentType.QUADRATIC || b.type != SegmentType.QUADRATIC) return null
+        if (b.isCorner) return null
+        val joint = a.p2
+        if (abs(joint.x - b.p1.x) > 1e-9 || abs(joint.y - b.p1.y) > 1e-9) return null
+        // 控制點使合併曲線在 t=0.5 通過 joint
+        val cp = Point(
+            2 * joint.x - 0.5 * (a.p1.x + b.p2.x),
+            2 * joint.y - 0.5 * (a.p1.y + b.p2.y)
+        )
+        val mergedSeg = Segment(SegmentType.QUADRATIC, a.p1, b.p2, cp, isCorner = a.isCorner)
+        // 取樣原兩段的點，量測到合併曲線的最小距離平方
+        val samples = 16
+        for (seg in listOf(a, b)) {
+            for (s in 0..samples) {
+                val pt = quadPoint(seg, s.toDouble() / samples)
+                var best = Double.MAX_VALUE
+                for (m in 0..32) {
+                    val mp = quadPoint(mergedSeg, m / 32.0)
+                    val dx = pt.x - mp.x; val dy = pt.y - mp.y
+                    val d2 = dx * dx + dy * dy
+                    if (d2 < best) best = d2
+                }
+                if (best > options.qtres) return null
+            }
+        }
+        return mergedSeg
+    }
+
+    private fun quadPoint(seg: Segment, t: Double): Point {
+        val u = 1 - t
+        return Point(
+            u * u * seg.p1.x + 2 * u * t * seg.p3.x + t * t * seg.p2.x,
+            u * u * seg.p1.y + 2 * u * t * seg.p3.y + t * t * seg.p2.y
+        )
     }
 
     private fun fitseq(path: List<Point>, options: TracingOptions, seqstart: Int, seqend: Int): List<Segment> {
@@ -149,6 +261,7 @@ object VectorizingEngine {
         var errorval = 0.0
         var tl = (seqend - seqstart).toDouble()
         if (tl < 0) { tl += pathlength }
+        if (tl == 0.0) { tl = pathlength.toDouble() } // seqstart==seqend: 整圈
         
         val vx = (path[seqend % pathlength].x - path[seqstart].x) / tl
         val vy = (path[seqend % pathlength].y - path[seqstart].y) / tl

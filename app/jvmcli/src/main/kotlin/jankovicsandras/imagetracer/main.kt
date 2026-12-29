@@ -3,6 +3,7 @@ package jankovicsandras.imagetracer
 import jankovicsandras.imagetracer.models.QuantizationAlgorithm
 import jankovicsandras.imagetracer.models.TracingOptions
 import jankovicsandras.imagetracer.models.TracingPresets
+import jankovicsandras.imagetracer.output.SVGGenerator
 import java.io.File
 import javax.imageio.ImageIO
 import kotlin.system.exitProcess
@@ -13,10 +14,11 @@ fun main(args: Array<String>) {
     if (positional.isEmpty()) {
         println(
             "Usage: java -jar ImageTracer.jar <input_file|dir> [output_file] " +
-                "[--algorithm=kmeans|kmeans_lab|median_cut|octree|wu|popularity|neuquant] " +
+                "[--algorithm=kmeans|kmeans_lab|kmeans_oklab|median_cut|octree|wu|popularity|neuquant] " +
                 "[--colors=N] [--refine] [--dither] [--seed=N] " +
                 "[--preset=default|small-icon|curvy|detailed|sharp|smoothed|posterized] " +
-                "[--ltres=F] [--qtres=F] [--pathomit=N] [--scale=F] [--strokewidth=F]"
+                "[--ltres=F] [--qtres=F] [--pathomit=N] [--scale=F] [--strokewidth=F] " +
+                "[--despeckle=N] [--corner-detection] [--no-optimize-curves]"
         )
         exitProcess(1)
     }
@@ -47,9 +49,11 @@ fun processFile(inputFile: File, outputFile: File) {
     println("Processing ${inputFile.absolutePath} ...")
     val bufferedImage = ImageIO.read(inputFile) ?: throw Exception("Failed to read image")
     val imageData = bufferedImage.toImageData()
-    val svgString = ImageTracer.process(imageData, cliOptions)
+    val traced = ImageTracer.imageToTracedata(imageData, cliOptions)
+    val svgString = SVGGenerator.getSvgString(traced, cliOptions)
     outputFile.writeText(svgString)
-    println("Saved to ${outputFile.absolutePath}")
+    val deltaE = ImageTracer.fidelity(imageData, traced)
+    println("Saved to ${outputFile.absolutePath} (${svgString.length} bytes, mean OKLab dE=${"%.4f".format(deltaE)})")
 }
 
 fun processDirectory(dir: File) {
@@ -98,6 +102,9 @@ private fun parseOptions(flags: List<String>): TracingOptions {
             "dither" -> options.copy(dithering = true)
             "cubic" -> options.copy(useCubic = true)
             "gap-filling" -> options.copy(gapFilling = true)
+            "despeckle" -> options.copy(despeckle = value.toIntOrNull() ?: options.despeckle)
+            "corner-detection" -> options.copy(cornerDetection = true)
+            "no-optimize-curves" -> options.copy(optimizeCurves = false)
             else -> {
                 println("Unknown flag: $flag")
                 exitProcess(2)

@@ -35,7 +35,8 @@ cybernhl/imagetracer（本專案，CMP+KMP，Unlicense）
 *   **`:imagetracerandroid`**: 傳統 Android 版本實現。
 *   **`:jvmcli`**: JVM 命令行工具（`--algorithm=` 選量化策略）。
 *   **`:ideaPlugin`** (`plugin/idea`): IntelliJ IDEA / Android Studio plugin，右鍵圖片轉 SVG。
-*   **量化策略** (`shared/.../core/quantize/`): K-Means、K-Means in CIELAB、Median-Cut、Octree、Wu、Popularity、NeuQuant，見 [docs/QUANTIZATION.md](docs/QUANTIZATION.md)。
+*   **量化策略** (`shared/.../core/quantize/`): K-Means、K-Means in CIELAB、K-Means in OKLab、Median-Cut、Octree、Wu、Popularity、NeuQuant，見 [docs/QUANTIZATION.md](docs/QUANTIZATION.md)。
+*   **2026 品質升級**: OKLab 感知量化與精修、despeckle 區域清理、opticurve 節點削減、corner 銳角保留、OKLab ΔE 保真度量測、SVG 輸出瘦身。不接 AI 模型（StarVector/OmniSVG 需大 GPU 且 benchmark 輸 VTracer），採 VTracer/Potrace 古典技法純 Kotlin 實作，理由見 [docs/QUANTIZATION.md](docs/QUANTIZATION.md)。
 
 ## 核心演算法流程 (Process Overview)
 

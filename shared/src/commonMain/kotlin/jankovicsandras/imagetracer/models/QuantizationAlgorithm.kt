@@ -6,7 +6,7 @@ package jankovicsandras.imagetracer.models
  *
  * 選型建議：
  * - 一般用途／Logo／插畫：[MEDIAN_CUT]（快速、決定性、飽和度保留較好）
- * - 照片、品質優先：[WU] 或 [KMEANS_LAB]，可再開 `refineWithKMeans`
+ * - 照片、品質優先：[WU] 或 [KMEANS_OKLAB]，可再開 `refineWithKMeans`（OKLab 精修）
  * - 與舊版輸出一致：[KMEANS]（原 imagetracerjava 的做法）
  * - 大圖／串流、記憶體受限：[OCTREE]
  * - 平坦色塊、要原色：[POPULARITY]
@@ -15,6 +15,7 @@ package jankovicsandras.imagetracer.models
 enum class QuantizationAlgorithm(val displayName: String) {
     KMEANS("K-Means (RGB)"),
     KMEANS_LAB("K-Means (CIELAB)"),
+    KMEANS_OKLAB("K-Means (OKLab)"),
     MEDIAN_CUT("Median-Cut"),
     OCTREE("Octree"),
     WU("Wu Variance"),
@@ -29,6 +30,7 @@ enum class QuantizationAlgorithm(val displayName: String) {
                 ?: when (normalized) {
                     "K_MEANS" -> KMEANS
                     "LAB", "CIELAB", "KMEANS_CIELAB" -> KMEANS_LAB
+                    "OKLAB", "KMEANS_OK_LAB" -> KMEANS_OKLAB
                     "MEDIANCUT", "MMCQ" -> MEDIAN_CUT
                     "WU_VARIANCE", "XIAOLIN_WU" -> WU
                     "POPULAR", "HISTOGRAM" -> POPULARITY

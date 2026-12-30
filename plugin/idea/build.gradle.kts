@@ -36,6 +36,10 @@ kotlin {
 }
 
 intellijPlatform {
+    // buildPlugin zip 的頂層資料夾/archiveBaseName 由 projectName 決定；
+    // 未設定時 zip 內部可能只有 lib/*.jar 在根目錄，IDE 讀不到
+    // descriptor（2026-12-30 實機回報）。CI 另有重新打包+嚴格驗證。
+    projectName.set("ideaPlugin")
     pluginConfiguration {
         id = "com.cybernhl.imagetracer"
         name = "ImageTracer"

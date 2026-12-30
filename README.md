@@ -92,7 +92,16 @@ GitHub Actions（`.github/workflows/build.yml`）在 push / PR / 手動觸發時
 - Desktop distributable（Linux / Windows / macOS；macOS .app 已 ad-hoc 簽名並驗證）
 - Web distribution（JS + WasmJs，含 TypeScript 定義）
 - iOS framework（simulator arm64）
-- IDEA / Android Studio plugin zip
+- IDEA / Android Studio plugin zip（artifact 是外層打包：先解開，
+  裝裡面的 `ideaPlugin-1.0.0.zip`，不要直接裝 artifact zip、
+  也不要只裝 jar，見 [plugin/idea/README.md](plugin/idea/README.md)）
+
+Desktop / Android / Web app 的輸出設置：主畫面可勾選輸出格式
+（SVG / VectorDrawable XML / ImageVector Kotlin，預設 SVG）、
+保留中繼 SVG、輸出資料夾與檔名基底；一次描邊多格式輸出，
+檔名依命名規則（snake_case / PascalCase）。Desktop 寫入指定
+資料夾（預設 `~/Documents/ImageTracer`），Web 走瀏覽器下載，
+Android/iOS 寫入 app 文件目錄。
 
 打 `v*` tag 時另自動建立 GitHub Release 並附上上述產出。
 

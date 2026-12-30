@@ -10,6 +10,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
 import jankovicsandras.imagetracer.models.ImageData
+import jankovicsandras.imagetracer.output.OutputFormat
 import org.jetbrains.compose.resources.ExperimentalResourceApi
 
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalResourceApi::class)
@@ -19,6 +20,9 @@ fun App(onSelectImage: () -> Unit, lastSelectedImage: ImageData?) {
     val uiState by viewModel.uiState.collectAsState()
     val options by viewModel.options.collectAsState()
     val outputFolder by viewModel.outputFolder.collectAsState()
+    val outputFormats by viewModel.outputFormats.collectAsState()
+    val keepIntermediateSvg by viewModel.keepIntermediateSvg.collectAsState()
+    val outputBaseName by viewModel.outputBaseName.collectAsState()
     val saveStatus by viewModel.saveStatus.collectAsState()
     var showSettings by remember { mutableStateOf(false) }
     
@@ -72,11 +76,52 @@ fun App(onSelectImage: () -> Unit, lastSelectedImage: ImageData?) {
                     OutlinedTextField(
                         value = outputFolder,
                         onValueChange = { viewModel.updateOutputFolder(it) },
-                        label = { Text("Output SVG Folder") },
+                        label = { Text("Output Folder") },
                         modifier = Modifier.fillMaxWidth().padding(bottom = 8.dp),
                         singleLine = true,
                         textStyle = MaterialTheme.typography.bodySmall
                     )
+
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(4.dp)
+                    ) {
+                        Text("Output:", style = MaterialTheme.typography.labelMedium)
+                        for ((format, label) in listOf(
+                            OutputFormat.SVG to "SVG",
+                            OutputFormat.VECTOR_DRAWABLE to "VectorDrawable XML",
+                            OutputFormat.IMAGE_VECTOR to "ImageVector Kotlin"
+                        )) {
+                            Checkbox(
+                                checked = format in outputFormats,
+                                onCheckedChange = { viewModel.toggleOutputFormat(format, it) }
+                            )
+                            Text(label, style = MaterialTheme.typography.labelMedium)
+                        }
+                    }
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(4.dp)
+                    ) {
+                        Checkbox(
+                            checked = keepIntermediateSvg,
+                            onCheckedChange = { viewModel.updateKeepIntermediateSvg(it) }
+                        )
+                        Text(
+                            "Keep intermediate SVG",
+                            style = MaterialTheme.typography.labelMedium
+                        )
+                        OutlinedTextField(
+                            value = outputBaseName,
+                            onValueChange = { viewModel.updateOutputBaseName(it) },
+                            label = { Text("Base name (empty = traced_<time>)") },
+                            modifier = Modifier.weight(1f).padding(start = 8.dp),
+                            singleLine = true,
+                            textStyle = MaterialTheme.typography.bodySmall
+                        )
+                    }
 
                     saveStatus?.let {
                         Text(

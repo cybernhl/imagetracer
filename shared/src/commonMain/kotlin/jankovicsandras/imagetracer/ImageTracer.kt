@@ -6,6 +6,7 @@ import jankovicsandras.imagetracer.core.SelectiveBlur
 import jankovicsandras.imagetracer.core.VectorizingEngine
 import jankovicsandras.imagetracer.models.*
 import jankovicsandras.imagetracer.output.ImageVectorGenerator
+import jankovicsandras.imagetracer.output.OutputFormat
 import jankovicsandras.imagetracer.output.SVGGenerator
 import jankovicsandras.imagetracer.output.VectorDrawableGenerator
 
@@ -45,6 +46,37 @@ object ImageTracer {
     ): String {
         val ii = imageToTracedata(imgd, options)
         return ImageVectorGenerator.getImageVectorString(ii, options, name, packageName)
+    }
+
+    /**
+     * 一次描邊、多格式輸出：只跑一次量化/追蹤，
+     * 同一份 segments 產 SVG / VectorDrawable / ImageVector。
+     * [keepIntermediateSvg] 為 true 且選了非 SVG 格式時，
+     * 額外保留中繼 SVG 方便參照比較轉換好壞。
+     */
+    fun processFormats(
+        imgd: ImageData,
+        options: TracingOptions = TracingOptions(),
+        formats: Set<OutputFormat> = setOf(OutputFormat.SVG),
+        keepIntermediateSvg: Boolean = true,
+        name: String = "Icon",
+        packageName: String = ""
+    ): Map<OutputFormat, String> {
+        val effective = if (keepIntermediateSvg && formats.any { it != OutputFormat.SVG })
+            formats + OutputFormat.SVG else formats
+        val ii = imageToTracedata(imgd, options)
+        val result = linkedMapOf<OutputFormat, String>()
+        for (format in OutputFormat.entries) {
+            if (format !in effective) continue
+            result[format] = when (format) {
+                OutputFormat.SVG -> SVGGenerator.getSvgString(ii, options)
+                OutputFormat.VECTOR_DRAWABLE ->
+                    VectorDrawableGenerator.getVectorDrawableString(ii, options)
+                OutputFormat.IMAGE_VECTOR ->
+                    ImageVectorGenerator.getImageVectorString(ii, options, name, packageName)
+            }
+        }
+        return result
     }
 
     /**

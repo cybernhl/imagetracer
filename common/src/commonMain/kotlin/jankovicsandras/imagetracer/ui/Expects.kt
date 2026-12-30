@@ -13,6 +13,6 @@ expect fun CommonBackHandler(enabled: Boolean = true, onBack: () -> Unit)
 
 expect fun getDefaultOutputPath(): String
 
-expect fun saveSvgToFile(svgString: String, folderPath: String, fileName: String): Result<String>
+expect fun saveTextFile(content: String, folderPath: String, fileName: String): Result<String>
 
 expect fun decodeImageData(bytes: ByteArray): jankovicsandras.imagetracer.models.ImageData

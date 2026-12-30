@@ -77,10 +77,10 @@ actual fun getDefaultOutputPath(): String {
 }
 
 @OptIn(ExperimentalForeignApi::class, BetaInteropApi::class)
-actual fun saveSvgToFile(svgString: String, folderPath: String, fileName: String): Result<String> {
+actual fun saveTextFile(content: String, folderPath: String, fileName: String): Result<String> {
     return try {
         val path = "$folderPath/$fileName"
-        val nsString = NSString.create(string = svgString)
+        val nsString = NSString.create(string = content)
         nsString.writeToFile(path, true, NSUTF8StringEncoding, null)
         Result.success(path)
     } catch (e: Exception) {

@@ -85,10 +85,15 @@ actual fun getDefaultOutputPath(): String {
     return "Downloads"
 }
 
-actual fun saveSvgToFile(svgString: String, folderPath: String, fileName: String): Result<String> {
+actual fun saveTextFile(content: String, folderPath: String, fileName: String): Result<String> {
     return try {
-        val encodedData = window.btoa(svgString)
-        val dataUrl = "data:image/svg+xml;base64,$encodedData"
+        val mime = when {
+            fileName.endsWith(".svg") -> "image/svg+xml"
+            fileName.endsWith(".xml") -> "application/xml"
+            else -> "text/plain"
+        }
+        val encodedData = window.btoa(content)
+        val dataUrl = "data:$mime;base64,$encodedData"
         val link = document.createElement("a") as HTMLAnchorElement
         link.href = dataUrl
         link.download = fileName

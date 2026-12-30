@@ -20,12 +20,24 @@ ImageVector Kotlin）、保留中繼 SVG、輸出目錄與 Kotlin package。
 
 ```bash
 ./gradlew :ideaPlugin:buildPlugin
-# 產出 plugin/idea/build/distributions/ImageTracer-1.0.0.zip
+# 產出 plugin/idea/build/distributions/ideaPlugin-1.0.0.zip
 ```
 
 IDE 內 Settings → Plugins → ⚙ → Install Plugin from Disk，
-選該 zip 後重啟。CI 也會自動產出 plugin zip artifact，
-打 `v*` tag 時附在 GitHub Release。
+選 **`ideaPlugin-1.0.0.zip`**（plugin 本體 zip）後重啟。
+
+> ⚠️ 安裝地雷（2026-12-30 實機回報）：
+> - CI artifact `imagetracer-idea-plugin.zip` 是 GitHub 的外層打包，
+>   **不要直接裝它**（會報 "Fail to load plugin descriptor"）；
+>   先解開，裝裡面的 `ideaPlugin-1.0.0.zip`。
+> - 也**不要只裝解開的 `ideaPlugin-1.0.0.jar`**：核心 `:shared`
+>   在 plugin zip 的 `lib/` 裡，單裝 jar 執行會
+>   `NoClassDefFoundError: QuantizationAlgorithm`。
+> - 正確的 plugin zip 結構：`ideaPlugin/lib/ideaPlugin-1.0.0.jar`
+>   （含 `META-INF/plugin.xml`）+ `ideaPlugin/lib/shared-jvm.jar`
+>   等相依；CI 已加驗證步驟檢查這兩者存在。
+
+打 `v*` tag 時 plugin zip 附在 GitHub Release（同樣裝內層 zip）。
 
 本機除錯：`./gradlew :ideaPlugin:runIde` 會開一個沙箱 IDE。
 

@@ -72,12 +72,12 @@ actual fun getDefaultOutputPath(): String {
     return appContext?.getExternalFilesDir(null)?.absolutePath ?: "/sdcard/Documents/ImageTracer"
 }
 
-actual fun saveSvgToFile(svgString: String, folderPath: String, fileName: String): Result<String> {
+actual fun saveTextFile(content: String, folderPath: String, fileName: String): Result<String> {
     return try {
         val folder = File(folderPath)
         if (!folder.exists()) folder.mkdirs()
         val file = File(folder, fileName)
-        file.writeText(svgString)
+        file.writeText(content)
         Result.success(file.absolutePath)
     } catch (e: Exception) {
         Result.failure(e)

@@ -274,7 +274,7 @@ jobs:
           entries=$(unzip -Z1 "$out")
           echo "$entries" | grep -E "^ideaPlugin/lib/ideaPlugin-[0-9.]+\.jar$" || { echo "::error::plugin jar not at ideaPlugin/lib/"; exit 1; }
           echo "$entries" | grep -E "^ideaPlugin/lib/shared[^/]*\.jar$" || { echo "::error::shared core jar not at ideaPlugin/lib/"; exit 1; }
-          bad=$(echo "$entries" | grep -vE "^ideaPlugin/(lib/[^/]+)?$" || true)
+          bad=$(echo "$entries" | grep -vE "^ideaPlugin/(lib/([^/]+)?)?$" || true)
           if [ -n "$bad" ]; then echo "::error::entries outside ideaPlugin/lib/: $bad"; exit 1; fi
           rm -rf /tmp/plugin-check && mkdir -p /tmp/plugin-check
           unzip -oq "$out" -d /tmp/plugin-check

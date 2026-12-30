@@ -33,10 +33,12 @@ IDE 內 Settings → Plugins → ⚙ → Install Plugin from Disk，
 > - 也**不要只裝解開的 `ideaPlugin-1.0.0.jar`**：核心 `:shared`
 >   在 plugin zip 的 `lib/` 裡，單裝 jar 執行會
 >   `NoClassDefFoundError: QuantizationAlgorithm`。
-> - 更正（2026-12-30 二次實機回報）：先前 CI 產出的 plugin zip
->   內部結構本身就是錯的（`lib/*.jar` 在根目錄、缺頂層資料夾），
->   不是單純裝錯層。已修：`intellijPlatform.projectName` 設定 +
->   CI 重新打包並嚴格驗證。正確結構必須是
+> - 更正（2026-12-30 截圖證據）：artifact zip 解開是
+>   `ideaPlugin/lib/` 三個 jar，結構本來就正確；build 262 報
+>   "Fail to load plugin descriptor" 是 descriptor 載入問題。
+>   已修：停用無用的 buildSearchableOptions（其 jar 不再進 lib/）、
+>   CI 加 verifyPlugin 對新版 IDE 驗證 + 重新打包嚴格驗證結構。
+>   正確結構必須是
 >   `ideaPlugin/lib/ideaPlugin-1.0.0.jar`（含
 >   `META-INF/plugin.xml`）+ `ideaPlugin/lib/shared*.jar` 等相依，
 >   zip 內所有 entry 都在 `ideaPlugin/lib/` 下，結構不對 CI 直接 fail。

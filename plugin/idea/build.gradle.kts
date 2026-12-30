@@ -28,6 +28,11 @@ dependencies {
     testImplementation(libs.kotlin.test)
 }
 
+// 沒有設定頁，searchableOptions 無用；其 jar 進 lib/ 曾被懷疑干擾
+// descriptor 載入（2026-12-30 build 262 實機 "Fail to load plugin
+// descriptor"），停用產生。
+tasks.named("buildSearchableOptions") { enabled = false }
+
 kotlin {
     jvmToolchain(21)
     compilerOptions {

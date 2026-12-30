@@ -250,7 +250,7 @@ jobs:
       - uses: gradle/actions/setup-gradle@v4
       - run: |
           set -o pipefail
-          ./gradlew :ideaPlugin:test :ideaPlugin:buildPlugin :ideaPlugin:verifyPluginStructure --stacktrace 2>&1 | tee gradle.log || { grep -E "^e:|error:|FAILED|What went wrong|Exception|Caused by|FAILURE" -A4 gradle.log | head -60 | while IFS= read -r l; do echo "::error::$l"; done; exit 1; }
+          ./gradlew :ideaPlugin:test :ideaPlugin:buildPlugin :ideaPlugin:verifyPluginStructure :ideaPlugin:verifyPlugin --stacktrace 2>&1 | tee gradle.log || { grep -E "^e:|error:|FAILED|What went wrong|Exception|Caused by|FAILURE" -A4 gradle.log | head -60 | while IFS= read -r l; do echo "::error::$l"; done; exit 1; }
       # buildPlugin zip 內部可能是 lib/*.jar 在根目錄（缺頂層資料夾），
       # IDE Install Plugin from Disk 讀不到 descriptor（2026-12-30
       # Sit 實機回報）。正確結構必須是 ideaPlugin/lib/*.jar。
@@ -264,7 +264,7 @@ jobs:
           rm -rf /tmp/plugin-src /tmp/plugin-stage
           mkdir -p /tmp/plugin-src /tmp/plugin-stage/ideaPlugin/lib
           unzip -oq "$src" -d /tmp/plugin-src
-          find /tmp/plugin-src -name "*.jar" -exec cp {} /tmp/plugin-stage/ideaPlugin/lib/ \;
+          find /tmp/plugin-src -name "*.jar" ! -name "*searchableOptions*" -exec cp {} /tmp/plugin-stage/ideaPlugin/lib/ \;
           ls -la /tmp/plugin-stage/ideaPlugin/lib/
           out="$GITHUB_WORKSPACE/plugin/idea/build/distributions/ideaPlugin-1.0.0.zip"
           rm -f "$out"
@@ -280,6 +280,8 @@ jobs:
           unzip -oq "$out" -d /tmp/plugin-check
           unzip -l /tmp/plugin-check/ideaPlugin/lib/ideaPlugin-*.jar | grep -q "META-INF/plugin.xml" || { echo "::error::plugin.xml descriptor missing"; exit 1; }
           unzip -l /tmp/plugin-check/ideaPlugin/lib/shared*.jar | grep -q "jankovicsandras/imagetracer/models/QuantizationAlgorithm.class" || { echo "::error::QuantizationAlgorithm.class missing in shared jar"; exit 1; }
+          echo "=== patched META-INF/plugin.xml inside plugin jar ==="
+          unzip -p /tmp/plugin-check/ideaPlugin/lib/ideaPlugin-*.jar META-INF/plugin.xml
           echo "::notice::plugin zip verified: $(echo "$entries" | tr '\n' ' ')"
           { echo "## Plugin zip structure"; echo '```'; unzip -l "$out"; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
       - uses: actions/upload-artifact@v4

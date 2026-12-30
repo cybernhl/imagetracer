@@ -261,14 +261,14 @@ jobs:
           src=$(ls plugin/idea/build/distributions/*.zip | head -1)
           echo "buildPlugin zip: $src"
           unzip -l "$src"
-          rm -rf /tmp/plugin-src /tmp/plugin-stage
-          mkdir -p /tmp/plugin-src /tmp/plugin-stage/ideaPlugin/lib
+          rm -rf /tmp/plugin-src plugin-stage
+          mkdir -p /tmp/plugin-src plugin-stage/ideaPlugin/lib
           unzip -oq "$src" -d /tmp/plugin-src
-          find /tmp/plugin-src -name "*.jar" ! -name "*searchableOptions*" -exec cp {} /tmp/plugin-stage/ideaPlugin/lib/ \;
-          ls -la /tmp/plugin-stage/ideaPlugin/lib/
+          find /tmp/plugin-src -name "*.jar" ! -name "*searchableOptions*" -exec cp {} plugin-stage/ideaPlugin/lib/ \;
+          ls -la plugin-stage/ideaPlugin/lib/
           out="$GITHUB_WORKSPACE/plugin/idea/build/distributions/ideaPlugin-1.0.0.zip"
           rm -f "$out"
-          (cd /tmp/plugin-stage && zip -qr "$out" ideaPlugin)
+          (cd plugin-stage && zip -qr "$out" ideaPlugin)
           echo "=== final plugin zip ==="
           unzip -l "$out"
           entries=$(unzip -Z1 "$out")
@@ -284,10 +284,17 @@ jobs:
           unzip -p /tmp/plugin-check/ideaPlugin/lib/ideaPlugin-*.jar META-INF/plugin.xml
           echo "::notice::plugin zip verified: $(echo "$entries" | tr '\n' ' ')"
           { echo "## Plugin zip structure"; echo '```'; unzip -l "$out"; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
+      # 上傳 staging 目錄內容而非單一 zip 檔：GitHub artifact 本身
+      # 就是一層 zip，若上傳 ideaPlugin-1.0.0.zip 會變雙層 zip，
+      # Sit 下載的 imagetracer-idea-plugin.zip 內含另一個 zip，
+      # Install Plugin from Disk 讀不到 descriptor（2026-12-30 兩次
+      # 截圖證據）。path 的 least common ancestor 是 plugin-stage，
+      # artifact zip 內部直接是 ideaPlugin/lib/*.jar，
+      # 即 artifact zip = plugin zip，下載後不要解壓、直接安裝。
       - uses: actions/upload-artifact@v4
         with:
           name: imagetracer-idea-plugin
-          path: plugin/idea/build/distributions/ideaPlugin-1.0.0.zip
+          path: plugin-stage/**
 
   release:
     name: GitHub Release (tags)
@@ -303,8 +310,13 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           find artifacts -type f | head -50
+          # plugin artifact 內容是 ideaPlugin/lib/*.jar（artifact zip
+          # 本身即 plugin zip）；Release 附件需重新打包成單一 zip
+          if [ -d artifacts/imagetracer-idea-plugin/ideaPlugin ]; then
+            (cd artifacts/imagetracer-idea-plugin && zip -qr ../imagetracer-idea-plugin.zip ideaPlugin)
+          fi
           gh release create "$GITHUB_REF_NAME" \
             --repo "$GITHUB_REPOSITORY" \
             --title "ImageTracer $GITHUB_REF_NAME" \
             --generate-notes \
-            $(find artifacts -type f \( -name "*.jar" -o -name "*.apk" -o -name "*.zip" -o -name "*.tar.gz" \) | tr '\n' ' ')
+            $(find artifacts -type f ! -path "artifacts/imagetracer-idea-plugin/*" \( -name "*.jar" -o -name "*.apk" -o -name "*.zip" -o -name "*.tar.gz" \) | tr '\n' ' ')

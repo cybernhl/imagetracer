@@ -24,26 +24,27 @@ ImageVector Kotlin）、保留中繼 SVG、輸出目錄與 Kotlin package。
 ```
 
 IDE 內 Settings → Plugins → ⚙ → Install Plugin from Disk，
-選 **`ideaPlugin-1.0.0.zip`**（plugin 本體 zip）後重啟。
+選 plugin zip 後重啟。從 CI 下載的
+**`imagetracer-idea-plugin.zip` 本身就是 plugin zip，不要解壓**，
+直接選它安裝（artifact zip 內部直接是 `ideaPlugin/lib/*.jar`）。
 
-> ⚠️ 安裝地雷（2026-12-30 實機回報）：
-> - CI artifact `imagetracer-idea-plugin.zip` 是 GitHub 的外層打包，
->   **不要直接裝它**（會報 "Fail to load plugin descriptor"）；
->   先解開，裝裡面的 `ideaPlugin-1.0.0.zip`。
+> ⚠️ 安裝地雷（2026-12-30 實機回報，兩次截圖）：
+> - 舊版 CI 上傳單一 `ideaPlugin-1.0.0.zip` 檔，GitHub artifact
+>   再包一層變雙層 zip，直接裝下載的 artifact 會報
+>   "Fail to load plugin descriptor"。已修：CI 改上傳 staging
+>   目錄內容，artifact zip = plugin zip。
 > - 也**不要只裝解開的 `ideaPlugin-1.0.0.jar`**：核心 `:shared`
 >   在 plugin zip 的 `lib/` 裡，單裝 jar 執行會
 >   `NoClassDefFoundError: QuantizationAlgorithm`。
-> - 更正（2026-12-30 截圖證據）：artifact zip 解開是
->   `ideaPlugin/lib/` 三個 jar，結構本來就正確；build 262 報
->   "Fail to load plugin descriptor" 是 descriptor 載入問題。
->   已修：停用無用的 buildSearchableOptions（其 jar 不再進 lib/）、
->   CI 加 verifyPlugin 對新版 IDE 驗證 + 重新打包嚴格驗證結構。
->   正確結構必須是
+> - 正確結構必須是
 >   `ideaPlugin/lib/ideaPlugin-1.0.0.jar`（含
 >   `META-INF/plugin.xml`）+ `ideaPlugin/lib/shared*.jar` 等相依，
->   zip 內所有 entry 都在 `ideaPlugin/lib/` 下，結構不對 CI 直接 fail。
+>   zip 內所有 entry 都在 `ideaPlugin/lib/` 下，結構不對 CI 直接 fail；
+>   另已停用無用的 buildSearchableOptions、CI 加 verifyPlugin
+>   對新版 IDE 驗證。
 
-打 `v*` tag 時 plugin zip 附在 GitHub Release（同樣裝內層 zip）。
+打 `v*` tag 時 plugin zip 附在 GitHub Release（同樣直接安裝、
+不要解壓）。
 
 本機除錯：`./gradlew :ideaPlugin:runIde` 會開一個沙箱 IDE。
 
